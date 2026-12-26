@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Balle de match</title>
+<meta name="claude:search" content="Application de tennis en français : pronostics, scores en direct, passés et à venir, tableaux des Grands Chelems, ATP et WTA 1000, 500, 250, Challenger 125, Coupe Davis et Billie Jean King Cup. On touche un côté du court pour choisir un vainqueur, on compare deux joueurs, on suit son favori et on rejoue les Grands Chelems passés. Cartes en forme de courts bleus, ocre et verts.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Balle de match">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1722);--ink:light-dark(#12203a,#eef3fa);--dim:light-dark(#53627c,#a3b1c6);--line:light-dark(#d5dce8,#2b384c);--soft:light-dark(#eef2f9,#192436);--ball:#dcf23c;--hard:#2259ae;--clay:#b2472a;--grass:#38733a;--carpet:#5b4a8a;--ok:light-dark(#1b6e34,#7fd894);--ko:light-dark(#b02a2a,#ff9d93)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:32px}h3{font-size:22px;margin:28px 0 10px}p{margin:8px 0}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px;box-shadow:0 0 0 2px #12203a}
+.wrap{max-width:760px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.dim{color:var(--dim);font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.btn{min-height:44px;padding:8px 16px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600}.btn.alt{background:var(--soft);color:var(--ink)}.btn[disabled]{opacity:.45}
+.link{background:none;border:0;padding:10px 0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--hard);color:#fff;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
+header h1{font-size:34px}header button{color:#fff}
+.seg{display:inline-flex;background:#0003;border-radius:6px;padding:3px}.seg button{border:0;background:none;min-height:44px;padding:0 14px;border-radius:4px;font-weight:600}.seg [aria-pressed=true]{background:var(--ball);color:#12203a}
+main{padding-block:20px calc(110px + env(safe-area-inset-bottom))}
+</style>
+<header><div class="wrap">
+<div class="row sp"><h1>Balle de match</h1><button class="link" data-act="settings">Réglages</button></div>
+<div class="row sp"><div class="seg" id="tour"><button data-act="tour" data-v="atp">Hommes</button><button data-act="tour" data-v="wta">Femmes</button></div><span id="mode"></span></div>
+</div></header>
+<style>
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:14px}.score div+div{border-left:1px solid var(--line);padding-left:14px}.score .num{font-size:40px;display:block}
+.days{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.days button{flex:none;min-height:52px;padding:4px 14px;border:0;border-radius:6px;background:var(--soft);line-height:1.2;font-weight:600}.days small{display:block;font-weight:400;color:var(--dim)}.days [aria-pressed=true]{background:var(--ink);color:var(--bg)}.days [aria-pressed=true] small{color:inherit}
+.match{margin:0 0 24px}.top{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:14px}.top b{font-weight:600}
+.court{display:grid;grid-template-columns:1fr 1fr;position:relative;background:var(--hard);color:#fff;border-radius:4px;overflow:hidden;isolation:isolate}
+.court.clay{background:var(--clay)}.court.grass{background:var(--grass)}.court.carpet{background:var(--carpet)}
+.court::before{content:"";position:absolute;inset:9px;border:2px solid #ffffff8c;box-shadow:inset 0 11px 0 -9px #ffffff59,inset 0 -11px 0 -9px #ffffff59;pointer-events:none;z-index:-1}
+.court::after{content:"";position:absolute;left:calc(50% - 2px);top:0;bottom:0;width:4px;background:repeating-linear-gradient(#fff 0 4px,#ffffff80 4px 7px);pointer-events:none}
+.side{position:relative;border:0;background:none;color:#fff;min-height:158px;padding:44px 18px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
+.side[disabled]{cursor:default}.side .nm{font:700 24px/1 "Barlow Condensed","Arial Narrow",sans-serif;overflow-wrap:anywhere}.side small{font-size:14px}.side.out .nm{opacity:.72}
+.side.sel{background:#0000002e}.side.sel::before{content:"";position:absolute;top:17px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at -25% 50%,transparent 9px,#fff 9px 10.5px,transparent 11px),radial-gradient(circle at 125% 50%,transparent 9px,#fff 9px 10.5px,transparent 11px),var(--ball);animation:b .35s ease-out}
+@keyframes b{from{transform:translateY(-26px)}60%{transform:translateY(5px)}}
+.elo{display:flex;height:6px;background:var(--line);margin-top:6px}.elo i{background:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{min-height:44px;min-width:56px;padding:0 12px;border:1.5px solid var(--line);border-radius:6px;background:none;font-weight:600}.chips [aria-pressed=true]{background:var(--ball);border-color:var(--ball);color:#12203a}
+.ok{color:var(--ok);font-weight:600}.ko{color:var(--ko);font-weight:600}
+.bar{display:grid;grid-template-columns:4.2em 1fr 4.2em;gap:10px;align-items:center;margin:10px 0}.bar>:last-child{text-align:right}.bar .t{display:flex;height:16px;background:var(--soft)}.bar .t i{background:var(--c,var(--hard))}
+.vs{display:grid;grid-template-columns:1fr 6.5em 1fr;gap:6px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}.vs>:nth-child(2){text-align:center;color:var(--dim);font-size:14px}.vs>:last-child{text-align:right}.vs .num{font-size:22px}
+.li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);width:100%;text-align:left;background:none;border-inline:0;border-bottom:0}
+.wl{display:inline-flex;gap:4px}.wl i{width:22px;height:22px;border-radius:50%;background:var(--ko);color:var(--bg);font:600 13px/22px Barlow,sans-serif;text-align:center}.wl i.w{background:var(--ok)}
+.big{font-size:52px}.pc{display:flex;justify-content:space-between;margin:16px 0 4px}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:16px 0}.facts .num{font-size:34px;display:block}
+svg.ch{width:100%;height:190px;display:block}
+.msg{background:var(--soft);padding:16px;border-radius:6px;margin:14px 0}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom);z-index:5}nav div{display:grid;grid-template-columns:repeat(6,1fr);max-width:760px;margin:auto}nav a{color:var(--dim);text-decoration:none;text-align:center;font-size:13px;font-weight:600;padding:9px 0 8px;letter-spacing:-.01em;min-height:56px}nav svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}nav [aria-current]{color:var(--ink);box-shadow:inset 0 4px var(--ball)}
+dialog{border:0;border-radius:8px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:86dvh;padding:18px;overflow:auto}dialog::backdrop{background:#0a1220b3}
+input,textarea{width:100%;min-height:46px;font-size:16px;padding:10px;border:1.5px solid var(--dim);border-radius:6px;background:var(--bg)}label{display:block;font-weight:600;margin:14px 0 4px}
+.mr{display:grid;grid-template-columns:5.6em 1fr;gap:8px;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}.mr .tm{font-size:13px;color:var(--dim);line-height:1.35}
+.pl{display:flex;justify-content:space-between;gap:6px;line-height:1.45}.pl .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl small{color:var(--dim);font-size:13px}.pl.win .n{font-weight:600}.pl.lose .n{color:var(--dim)}
+.st{display:flex;flex:none;font-variant-numeric:tabular-nums}.st i{font-style:normal;width:1.25em;text-align:center;color:var(--dim)}.st i.g{color:var(--ink);font-weight:600}.st sup{font-size:.62em;line-height:0}.st b{background:var(--ball);color:#12203a;min-width:1.7em;text-align:center;margin-right:4px;border-radius:3px}
+.lv{color:var(--ko)}.lvb{background:var(--soft);padding:10px 12px;border-radius:6px;margin-bottom:4px}
+.th{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:46px;border:0;border-radius:4px;padding:6px 12px;background:var(--ink);color:var(--bg);text-align:left}.th.hard,.th.clay,.th.grass{color:#fff}.th.hard{background:var(--hard)}.th.clay{background:var(--clay)}.th.grass{background:var(--grass)}.th span{font-size:14px;text-align:right}.th[disabled]{cursor:default}.tg{margin:18px 0 24px}.tg .mr:first-of-type{border-top:0}
+.dn{flex-wrap:nowrap;margin-bottom:12px}.dn .btn{font-size:24px;line-height:1}.dl{position:relative;margin:0;text-align:center;flex:1}.dl .num{font-size:28px}.dl input{position:absolute;inset:0;opacity:0;min-height:0}.dl:focus-within{outline:3px solid var(--ball)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.dot.hard{background:var(--hard)}.dot.clay{background:var(--clay)}.dot.grass{background:var(--grass)}.tl[disabled]{opacity:.6}.tl>:nth-child(even){text-align:right}
+.rounds{margin-top:14px}.rounds button{min-height:44px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 22px;margin:10px 0}.duo{display:grid;gap:6px;position:relative}.duo::after{content:"";position:absolute;right:-12px;top:25%;bottom:25%;width:10px;border:2px solid var(--line);border-left:0}.nx{align-self:center}
+.mm{display:block;width:100%;min-height:52px;padding:5px 8px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);text-align:left;font-size:14px}.mm.on{border-color:var(--ko)}.mm.none{border-style:dashed;color:var(--dim)}.mm small{font-size:13px}.pair .mm{padding:5px 6px}.pair .st i{width:1.05em}.solo{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin:10px 0}.solo .mm{font-size:16px}
+a{color:inherit}
+</style>
+<main class="wrap" id="view" aria-live="polite"></main>
+<nav aria-label="Rubriques"><div id="nav">
+<a href="#pronos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 6c4 3 4 9 0 12M19 6c-4 3-4 9 0 12"/></svg>Pronos</a>
+<a href="#resultats"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 12h18M15 5v14"/></svg>Scores</a>
+<a href="#tournois"><svg viewBox="0 0 24 24"><path d="M3 5h6v5h6M3 15h6v-5M15 10h6M3 20h6"/></svg>Tournois</a>
+<a href="#duel"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM12 3v18M7 5v14M17 5v14"/></svg>Duel</a>
+<a href="#joueur"><svg viewBox="0 0 24 24"><ellipse cx="10" cy="9" rx="6" ry="7" transform="rotate(-35 10 9)"/><path d="M14 15l6 7"/></svg>Joueur</a>
+<a href="#archives"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v5l3 2"/></svg>Archives</a>
+</div></nav>
+<dialog id="dlg"></dialog>
+<script>
+{
+const CATALOG={"atp":{"2025":"970~250~h~Brisbane~Brisbane International presented by ANZ~12-26|925~250~h~Auckland~ASB Classic~12-27|971~250~h~Hong Kong~Bank of China Hong Kong Tennis Open~12-28|611~250~h~Adelaide~Adelaide International~01-03|154~GC~h~Open d’Australie~~01-06|29~250~h~Montpellier~Open Occitanie~01-26|836~500~h~Dallas~Nexo Dallas Open~02-01|4~500~h~Rotterdam~ABN Amro Open~02-03|296~250~h~Delray Beach~Delray Beach Open~02-08|299~250~c~Buenos Aires~IEB+ Argentina Open~02-08|110~250~h~Marseille~Grand Prix Auvergne-Rhône-Alpes~02-09|25~500~h~Dubaï~Dubai Duty Free Tennis Championships~02-14|119~500~h~Doha~Qatar ExxonMobil Open~02-15|375~500~c~Rio de Janeiro~Rio Open presented by Claro~02-15|620~250~c~Santiago~BCI Seguros Chile Open~02-22|711~500~h~Acapulco~Abierto Mexicano Telcel presentado por HSBC~02-22|411~1000~h~Indian Wells~BNP Paribas Open~03-02|713~1000~h~Miami~Miami Open presented by Itau~03-16|145~250~c~Houston~Fayez Sarofim & Co. U.S. Men's Clay Court Championship~03-29|28~250~c~Marrakech~Grand Prix Hassan II~03-30|974~250~c~Bucarest~Tiriac Open~03-30|42~1000~c~Monte-Carlo~Rolex Monte-Carlo Masters~04-05|12~500~c~Munich~BMW Open by Bitpanda~04-12|338~500~c~Barcelone~Barcelona Open Banc Sabadell~04-12|413~1000~c~Madrid~Mutua Madrid Open~04-21|414~1000~c~Rome~Internazionali BNL d'Italia~05-05|396~250~c~Genève~Gonet Geneva Open~05-17|942~500~c~Hambourg~Hamburg Open~05-17|172~GC~c~Roland-Garros~~05-19|49~250~g~Stuttgart~Boss Open~06-07|415~250~g~'s-Hertogenbosch~Libéma Open~06-07|27~500~g~Halle~Terra Wortmann Open~06-14|129~500~g~Londres~HSBC Championships~06-14|444~250~g~Eastbourne~Lexus Eastbourne Open~06-21|637~250~g~Majorque~Vanda Pharmaceuticals Mallorca Championships~06-21|188~GC~g~Wimbledon~~06-23|306~250~c~Båstad~Nordea Open~07-07|7~250~c~Gstaad~EFG Swiss Open Gstaad~07-12|424~250~h~Los Cabos~Mifel Tennis Open by Telcel Oppo~07-12|22~250~c~Umag~Plava Laguna Croatia Open Umag~07-19|304~250~c~Kitzbuhel~Generali Open~07-19|888~500~h~Washington~Mubadala Citi DC Open~07-19|421~1000~h~Toronto~Omnium Banque Nationale présenté par Rogers~07-26|718~1000~h~Cincinnati~Cincinnati Open~08-05|363~250~h~Winston-Salem~Winston-Salem Open~08-16|189~GC~h~US Open~~08-18|315~1000~h~Shanghai~Rolex Shanghai Masters~09-01|441~250~h~Chengdu~Chengdu Open~09-16|1001~250~h~Hangzhou~Hangzhou Open~09-16|5~500~h~Tokyo~Kinoshita Group Japan Open Tennis Championships~09-21|959~500~h~Pékin~China Open~09-21|148~250~h~Stockholm~Bybit Stockholm Open~10-11|708~250~h~Almaty~Almaty Open~10-11|440~250~h~Bruxelles~BNP Paribas Fortis European Open~10-12|10~500~h~Vienne~Erste Bank Open~10-18|23~500~h~Bâle~Swiss Indoors Basel~10-18|13~1000~h~Paris~Rolex Paris Masters~10-25|114~250~h~Metz~Moselle Open~11-01|1039~250~h~Athènes~Vanda Pharmaceuticals Hellenic Championship~11-01|339~Finales~h~Turin~Nitto ATP Finals~11-09|865~Finales~h~Djeddah~Next Gen ATP Finals~12-17","2026":"970~250~h~Brisbane~Brisbane International presented by ANZ~01-01|925~250~h~Auckland~ASB Classic~01-02|971~250~h~Hong Kong~Bank of China Hong Kong Tennis Open~01-03|611~250~h~Adelaide~Adelaide International~01-09|154~GC~h~Open d’Australie~~01-11|29~250~h~Montpellier~Open Occitanie~02-01|4~500~h~Rotterdam~ABN Amro Open~02-07|299~250~c~Buenos Aires~IEB+ Argentina Open~02-07|836~500~h~Dallas~Nexo Dallas Open~02-07|25~500~h~Dubaï~Dubai Duty Free Tennis Championships~02-13|119~500~h~Doha~Qatar ExxonMobil Open~02-14|296~250~h~Delray Beach~Delray Beach Open~02-14|375~500~c~Rio de Janeiro~Rio Open presented by Claro~02-14|620~250~c~Santiago~BCI Seguros Chile Open~02-21|711~500~h~Acapulco~Abierto Mexicano Telcel presentado por HSBC~02-21|411~1000~h~Indian Wells~BNP Paribas Open~03-01|713~1000~h~Miami~Miami Open presented by Itau~03-16|145~250~c~Houston~Fayez Sarofim & Co. U.S. Men's Clay Court Championship~03-28|28~250~c~Marrakech~Grand Prix Hassan II~03-29|974~250~c~Bucarest~Tiriac Open~03-30|42~1000~c~Monte-Carlo~Rolex Monte-Carlo Masters~04-04|12~500~c~Munich~BMW Open by Bitpanda~04-11|338~500~c~Barcelone~Barcelona Open Banc Sabadell~04-11|413~1000~c~Madrid~Mutua Madrid Open~04-20|414~1000~c~Rome~Internazionali BNL d'Italia~05-04|396~250~c~Genève~Gonet Geneva Open~05-16|942~500~c~Hambourg~Hamburg Open~05-16|172~GC~c~Roland-Garros~~05-18|49~250~g~Stuttgart~Boss Open~06-06|415~250~g~'s-Hertogenbosch~Libéma Open~06-06|27~500~g~Halle~Terra Wortmann Open~06-13|129~500~g~Londres~HSBC Championships~06-13|444~250~g~Eastbourne~Lexus Eastbourne Open~06-20|637~250~g~Majorque~Vanda Pharmaceuticals Mallorca Championships~06-20|188~GC~g~Wimbledon~~06-22|306~250~c~Båstad~Nordea Open~07-06|7~250~c~Gstaad~EFG Swiss Open Gstaad~07-11|22~250~c~Umag~Plava Laguna Croatia Open Umag~07-11|304~250~c~Kitzbühel~Generali Open~07-18|400~250~c~Estoril~Millennium Estoril Open~07-18|424~250~h~Los Cabos~Mifel Tennis Open by Telcel Oppo~07-25|888~500~h~Washington~Mubadala Citi DC Open~07-25|421~1000~h~Toronto~Omnium Banque Nationale présenté par Rogers~08-01|718~1000~h~Cincinnati~Cincinnati Open~08-11|363~250~h~Winston-Salem~Winston-Salem Open~08-22|189~GC~h~US Open~~08-24|441~250~h~Chengdu~Chengdu Open~09-22|1001~250~h~Hangzhou~Hangzhou Open~09-22|5~500~h~Tokyo~Kinoshita Group Japan Open Tennis Championships~09-27|959~500~h~Pékin~China Open~09-27|315~1000~h~Shanghai~Rolex Shanghai Masters~10-05|440~250~h~Bruxelles~BNP Paribas Fortis European Open~10-17|708~250~h~Almaty~Almaty Open~10-17|110~250~h~Lyon~Grand Prix Auvergne-Rhône-Alpes~10-18|10~500~h~Vienne~Erste Bank Open~10-24|23~500~h~Bâle~Swiss Indoors Basel~10-24|13~1000~h~Paris~Rolex Paris Masters~10-31|148~250~h~Stockholm~Bybit Stockholm Open~11-07|339~Finales~h~Turin~Nitto ATP Finals~11-15|865~Finales~h~Reggio Calabria~Next Gen ATP Finals~12-09","2027":"970~250~h~Brisbane~Brisbane International presented by ANZ~01-03|925~250~h~Auckland~ASB Classic~01-04|971~250~h~Hong Kong~Bank of China Hong Kong Tennis Open~01-04|611~250~h~Adelaide~Adelaide International~01-11|154~GC~h~Open d’Australie~~01-17|29~250~h~Montpellier~Open Occitanie~02-01|836~500~h~Dallas~Nexo Dallas Open~02-05|4~500~h~Rotterdam~ABN Amro Open~02-06|299~250~c~Buenos Aires~IEB+ Argentina Open~02-06|119~500~h~Doha~Qatar ExxonMobil Open~02-13|296~250~h~Delray Beach~Delray Beach Open~02-13|375~500~c~Rio de Janeiro~Rio Open presented by Claro~02-13|25~500~h~Dubaï~Dubai Duty Free Tennis Championships~02-20|620~250~c~Santiago~BCI Seguros Chile Open~02-20|711~500~h~Acapulco~Abierto Mexicano Telcel presentado por HSBC~02-20|411~1000~h~Indian Wells~BNP Paribas Open~03-01|713~1000~h~Miami~Miami Open presented by Itau~03-14|28~250~c~Marrakech~Grand Prix Hassan II~03-27|145~250~c~Houston~Fayez Sarofim & Co. U.S. Men's Clay Court Championship~03-27|974~250~c~Bucarest~Tiriac Open~03-27|42~1000~c~Monte-Carlo~Rolex Monte-Carlo Masters~04-01|12~500~c~Munich~BMW Open by Bitpanda~04-10|338~500~c~Barcelone~Barcelona Open Banc Sabadell~04-10|413~1000~c~Madrid~Mutua Madrid Open~04-18|414~1000~c~Rome~Internazionali BNL d'Italia~05-03|396~250~c~Genève~Gonet Geneva Open~05-14|942~500~c~Hambourg~Hamburg Open~05-14|172~GC~c~Roland-Garros~~05-16|49~250~g~Stuttgart~Boss Open~06-05|415~250~g~'s-Hertogenbosch~Libéma Open~06-05|27~500~g~Halle~Terra Wortmann Open~06-12|129~500~g~Londres~HSBC Championships~06-12|637~250~g~Majorque~Vanda Pharmaceuticals Mallorca Championships~06-18|444~250~g~Eastbourne~Lexus Eastbourne Open~06-19|188~GC~g~Wimbledon~~06-20|7~250~c~Gstaad~EFG Swiss Open Gstaad~07-10|22~250~c~Umag~Plava Laguna Croatia Open Umag~07-10|941~250~c~Båstad~Nordea Open~07-10|304~250~c~Kitzbühel~Generali Open~07-17|400~250~c~Estoril~Millennium Estoril Open~07-17|424~250~h~Los Cabos~Mifel Tennis Open by Telcel Oppo~07-24|888~500~h~Washington~Mubadala Citi DC Open~07-24|421~1000~h~Toronto~Omnium Banque Nationale présenté par Rogers~07-30|718~1000~h~Cincinnati~Cincinnati Open~08-10|363~250~h~Winston-Salem~Winston-Salem Open~08-20|189~GC~h~US Open~~08-22|441~250~h~Chengdu~Chengdu Open~09-20|1001~250~h~Hangzhou~Hangzhou Open~09-21|5~500~h~Tokyo~Kinoshita Group Japan Open Tennis Championships~09-27|959~500~h~Pékin~China Open~09-27|315~1000~h~Shanghai~Rolex Shanghai Masters~10-04|110~250~h~Lyon~Grand Prix Auvergne-Rhône-Alpes~10-16|148~250~h~Stockholm~Bybit Stockholm Open~10-16|708~250~h~Almaty~Almaty Open~10-16|23~500~h~Bâle~Swiss Indoors Basel~10-22|10~500~h~Vienne~Erste Bank Open~10-23|13~1000~h~Paris~Rolex Paris Masters~10-30|440~250~h~Bruxelles~BNP Paribas Fortis European Open~11-05|339~Finales~h~Turin~Nitto ATP Finals~11-14|865~Finales~h~Reggio Calabria~Next Gen ATP Finals~12-07"},"wta":{"2025":"970~500~h~Brisbane~Brisbane International presented by ANZ~12-26|925~250~h~Auckland~ASB Classic~12-27|979~125~~Canberra~Workday Canberra International~12-28|245~250~h~Hobart~Hobart International~01-03|611~500~h~Adelaide~Adelaide International~01-03|154~GC~h~Open d’Australie~~01-06|1009~250~h~Singapour~Singapore Tennis Open~01-24|199~500~h~Linz~Upper Austria Ladies Linz~01-26|503~125~~Bombay~L&T Maha Open~02-01|793~250~h~Cluj-Napoca~Transylvania Open powered by Kaufland~02-01|930~500~h~Abu Dhabi~Mubadala Abu Dhabi Open presented by Abu Dhabi Sports Council~02-01|256~1000~h~Doha~Qatar Doha Bank Open~02-07|1011~125~~Cancun~Cancun Tennis Open~02-09|25~1000~h~Dubaï~Dubai Duty Free Tennis Championships~02-14|911~500~h~Mérida~Mérida Open~02-22|908~250~h~Austin~ATX Open~02-23|411~1000~h~Indian Wells~BNP Paribas Open~03-02|713~1000~h~Miami~Miami Open presented by Itau~03-16|1012~125~~Antalya~Megasaray Hotels Open 1~03-16|976~125~~Antalya~Megasaray Hotels Open 2~03-23|977~125~~Puerto Vallarta~Puerto Vallarta Open~03-24|228~500~c~Charleston~Credit One Charleston Open~03-29|524~250~c~Bogotá~Copa Colsanitas Colsubsidio~03-29|949~125~~La Bisbal d'Empordà~Open Solgironès~03-30|1013~125~~Antalya~Megasaray Hotels Open 3~03-30|254~500~c~Stuttgart~Porsche Tennis Grand Prix~04-12|900~250~c~Rouen~Open Capfinances Rouen Métropole~04-12|995~125~~Oeiras~Oeiras Jamor Ladies Open~04-13|413~1000~c~Madrid~Mutua Madrid Open~04-21|770~125~~Saint-Malo~L'Open 35 de Saint Malo~04-27|947~125~~Vic~Catalonia Open Solgironès~04-28|414~1000~c~Rome~Internazionali BNL d'Italia~05-05|870~125~c~Paris~Trophée Clarins~05-12|896~125~~Parma~Parma Ladies Open presented by Iren~05-12|231~250~c~Rabat~Grand Prix Son Altesse Royale  La Princesse Lalla Meryem~05-17|237~500~c~Strasbourg~Internationaux de Strasbourg presented by Mammotion~05-17|172~GC~c~Roland-Garros~~05-19|227~125~~Birmingham~Lexus Birmingham Open~05-31|897~125~~Bari~Open delle Puglie Trofeo~06-02|864~125~~Makarska~Makarska Open~06-03|415~250~g~'s-Hertogenbosch~Libéma Open~06-07|997~500~g~Londres~The HSBC Championships~06-07|871~125~~Valence~BBVA Open Internacional De Valencia~06-08|1015~125~~Ilkley~Lexus Ilkley Open~06-08|1016~125~~Grado~Citta di Grado Tennis Cup~06-08|635~500~g~Berlin~VANDA Pharmaceuticals Berlin Tennis Open~06-14|866~250~g~Nottingham~Lexus Nottingham Open~06-14|444~250~g~Eastbourne~Lexus Eastbourne Open~06-21|636~500~g~Bad Homburg~Bad Homburg Open powered by Solarwatt~06-21|188~GC~g~Wimbledon~~06-23|873~125~~Contrexéville~Grand Est Open 88~07-06|1018~125~~Newport~Cerity Partners Hall of Fame Open for the Van Alen Cup Presented by the Margaret Fund~07-06|306~125~~Båstad~Nordea Open~07-07|874~250~c~Iasi~Unicredit Iasi Open~07-13|1002~250~c~Hambourg~MSC Hamburg Ladies Open~07-13|1017~125~c~Rome~ATV Bancomat Tennis Open~07-13|1022~125~~Porto~Eupago Porto Open~07-13|401~250~h~Prague~Livesport Prague Open~07-19|525~125~~Palerme~Palermo Ladies Open~07-19|888~500~h~Washington~Mubadala Citi DC Open~07-19|421~1000~h~Toronto~Omnium Banque Nationale présenté par Rogers~07-26|961~125~~Varsovie~Warsaw T-Mobile Polish Open~07-27|718~1000~h~Cincinnati~Cincinnati Open~08-05|341~500~h~Monterrey~Abierto GNP Seguros~08-16|778~250~h~Cleveland~Tennis in the Land powered by Rocket~08-16|189~GC~h~US Open~~08-18|1026~125~~Changsha~Changsha Open~08-30|998~125~~Montreux~Montreux Nestlé Open~08-31|999~125~h~Guadalajara~Guadalajara 125 Open~08-31|887~500~h~Guadalajara~Guadalajara Open presentado por Santander~09-06|1005~250~h~São Paulo~SP Open~09-06|1023~125~~San Sebastian~Open Internacional de San Sebastian~09-06|1027~125~~Huzhou~Huzhou Open~09-06|786~125~~Ljubljana~Zavarovalnica Triglav Ljubljana~09-08|811~500~h~Séoul~Korea Open~09-12|1019~125~~Tolentino~Delta Motors Tolentino Open~09-14|1024~125~~Caldas da Rainha~Caldas da Rainha Ladies Open~09-14|1028~125~~Jingshan~Jingshan Tennis Open~09-19|959~1000~h~Pékin~China Open~09-21|1029~125~~Suzhou~Suzhou Open~09-26|1033~125~~Rende~Internazionali di Calabria~09-28|1036~125~~Samsun~Samsun Open~09-28|381~1000~h~Wuhan~Wuhan Open~10-03|1020~125~~Majorque~Vanda Pharmaceuticals Mallorca Women's Championships~10-04|963~500~h~Ningbo~Ningbo Open~10-10|876~125~~Tampico~Abierto Tampico~10-11|345~250~h~Osaka~Kinoshita Group Japan Open~10-12|1030~125~~Jinan~125 Jinan Open~10-12|1037~125~~Rio de Janeiro~Río Ladies Open by MundoTênis Tours~10-12|264~500~h~Tokyo~Toray Pan Pacific Open Tennis~10-17|232~250~h~Canton~Guangzhou Open~10-18|966~125~~Florianopolis~Engie Open presented by MundoTênis Tours~10-19|1025~125~~Rovereto~RoveretOpen Città della Pace~10-19|1034~125~~Querétaro~Queretaro Open~10-19|380~250~h~Hong Kong~Prudential Hong Kong Tennis Open~10-24|423~250~h~Jiujiang~Jiangxi Open~10-24|889~250~h~Chennai~Chennai Open~10-25|1007~125~~Cali~Reto Win Tennis Cali Open~10-26|382~Finales~h~Riyad~FAGE WTA Finals Indian Wells~11-01|1031~125~h~Austin~Austin 125~11-03|1040~125~~Tucumán~Tucumán Open by McDonald's~11-03|904~125~~Colina~LP Open by IND~11-16|867~125~~Buenos Aires~IEB+ Argentina Open~11-23|801~125~~Angers~Open Angers Loire Trélazé~11-30|1038~125~~Quito~Quito Open~12-01|504~125~~Limoges~Open BLS de Limoges~12-07","2026":"970~500~h~Brisbane~Brisbane International presented by ANZ~01-01|925~250~h~Auckland~ASB Classic~01-02|979~125~~Canberra~Workday Canberra International~01-03|245~250~h~Hobart~Hobart International~01-09|611~500~h~Adelaide~Adelaide International~01-09|154~GC~h~Open d’Australie~~01-11|1055~125~~Manille~125 Philippine Women's Open~01-23|503~125~~Bombay~L&T Maha Open~01-31|793~250~h~Cluj-Napoca~Transylvania Open powered by Kaufland~01-31|930~500~h~Abu Dhabi~Mubadala Abu Dhabi Open presented by Abu Dhabi Sports Council~01-31|1053~250~h~Ostrava~Ostrava Open~01-31|256~1000~h~Doha~Qatar Doha Bank Open~02-06|1056~125~~Oeiras~Oeiras 1 Jamor Indoor~02-08|25~1000~h~Dubaï~Dubai Duty Free Tennis Championships~02-13|795~125~~Midland~Dow Tennis Classic~02-15|1057~125~~Oeiras~Oeiras 2 Jamor Indoor~02-15|1059~125~~Les Sables d'Olonne~Open Arena Les Sables d'Olonne~02-15|908~250~h~Austin~ATX Open~02-21|911~500~h~Mérida~Mérida Open~02-21|1012~125~~Antalya~Megasaray Hotels Open 1~02-22|411~1000~h~Indian Wells~BNP Paribas Open~03-01|976~125~~Antalya~Megasaray Hotels Open 2~03-01|1013~125~~Antalya~Megasaray Hotels Open 3~03-08|1063~125~h~Austin~Austin 125 2~03-09|713~1000~h~Miami~Miami Open presented by Itau~03-16|977~125~~Puerto Vallarta~Puerto Vallarta Open~03-21|1058~125~~Dubrovnik~Dubrovnik Open~03-22|228~500~c~Charleston~Credit One Charleston Open~03-28|524~250~c~Bogotá~Copa Colsanitas Colsubsidio~03-28|199~500~c~Linz~Upper Austria Ladies Linz~04-05|1064~125~c~Madrid~Grand Prix Open Villa de Madrid by Silverway~04-05|254~500~c~Stuttgart~Porsche Tennis Grand Prix~04-11|900~250~c~Rouen~Open Capfinances Rouen Métropole~04-11|995~125~~Oeiras~Oeiras Jamor Ladies Open~04-12|1061~125~~Oeiras~Oeiras Open CETO~04-19|413~1000~c~Madrid~Mutua Madrid Open~04-20|1027~125~~Huzhou~Huzhou Open~04-25|770~125~~Saint Malo~L'Open 35 de Saint Malo~04-26|947~125~~La Bisbal d'Empordà~Catalonia Open Solgironès~04-27|423~125~~Jiangxi~Jiangxi Open~05-01|1062~125~~Istanbul~Istanbul Open~05-02|414~1000~c~Rome~Internazionali BNL d'Italia~05-04|870~125~c~Paris~Trophée Clarins~05-11|896~125~~Parma~Parma Ladies Open presented by Iren~05-11|231~250~c~Rabat~Grand Prix Son Altesse Royale  La Princesse Lalla Meryem~05-16|237~500~c~Strasbourg~Internationaux de Strasbourg presented by Mammotion~05-16|172~GC~c~Roland-Garros~~05-18|227~125~~Birmingham~Lexus Birmingham Open~05-30|897~125~~Foggia~Open delle Puglie Trofeo~06-01|864~125~~Makarska~Makarska Open~06-02|415~250~g~'s-Hertogenbosch~Libéma Open~06-06|997~500~g~Londres~The HSBC Championships~06-07|1015~125~~Ilkley~Lexus Ilkley Open~06-07|1066~125~~Modena~Memorial Eugenio Fontana~06-07|635~500~g~Berlin~VANDA Pharmaceuticals Berlin Tennis Open~06-13|866~250~g~Nottingham~Lexus Nottingham Open~06-13|1065~125~~Brescia~Internazionali Femminili Di Brescia~06-14|1070~125~~Figueira Da Foz~Figueira Da Foz Ladies Open~06-14|444~250~g~Eastbourne~Lexus Eastbourne Open~06-20|636~500~g~Bad Homburg~Bad Homburg Open powered by Solarwatt~06-20|188~GC~g~Wimbledon~~06-22|873~125~~Contrexeville~Grand Est Open 88~07-05|1018~125~~Newport~Cerity Partners Hall of Fame Open for the Van Alen Cup Presented by the Margaret Fund~07-05|306~125~~Båstad~Nordea Open~07-06|1069~250~h~Athènes~Vanda Pharmaceuticals Athens Open~07-11|874~250~c~Iasi~Unicredit Iasi Open~07-12|1017~125~c~Rome~ATV Bancomat Tennis Open~07-12|1071~125~~Istanbul~Enka Open~07-12|1072~125~~Kitzbühel~Generali Open Ladies Kitzbühel~07-12|401~250~h~Prague~Livesport Prague Open~07-18|525~125~~Palerme~Palermo Ladies Open~07-18|1002~250~c~Hambourg~MSC Hamburg Ladies Open~07-19|875~125~~Vancouver~Odlum Brown VanOpen~07-25|888~500~h~Washington~Mubadala Citi DC Open~07-25|1067~250~h~Memphis~The Memphis Classic~07-25|1073~125~~Târgu Mureș~Axeria Open 2026 powered by Intaro Sport~07-26|421~1000~h~Toronto~Omnium Banque Nationale présenté par Rogers~08-01|961~125~~Varsovie~Warsaw T-Mobile Polish Open~08-02|718~1000~h~Cincinnati~Cincinnati Open~08-11|341~500~h~Monterrey~Abierto GNP Seguros~08-22|1075~125~~Philadelphie~Ennoble Care Philly Open~08-23|189~GC~h~US Open~~08-24|998~125~~Montreux~Montreux Nestlé Open~09-06|1076~125~~Antalya~ATIK Antalya Open~09-06|964~125~~Barranquilla~Kia Open~09-07|887~500~h~Guadalajara~Guadalajara Open presentado por Santander~09-12|1005~250~h~São Paulo~SP Open~09-12|871~125~~Valence~BBVA Open Internacional De Valencia~09-13|1024~125~~Caldas da Rainha~Caldas da Rainha Ladies Open~09-13|786~125~~Ljubljana~Zavarovalnica Triglav Ljubljana~09-14|811~250~h~Séoul~Korea Open~09-18|1009~500~h~Singapour~Singapore Tennis Open~09-18|1019~125~~Tolentino~Delta Motors Tolentino Open~09-20|1022~125~~Porto~Eupago Porto Open~09-20|1077~125~~Ankara~Turk Telekom Ankara Open~09-20|1028~125~~Jingshan~Jingshan Tennis Open~09-25|1078~125~~Adana~Adana Open~09-26|959~1000~h~Pékin~China Open~09-27|1029~125~~Suzhou~Suzhou Open~10-03|1036~125~~Samsun~Samsun Open~10-04|381~1000~h~Wuhan~Wuhan Open~10-09|1020~125~~Majorque~Vanda Pharmaceuticals Mallorca Women's Championships~10-11|1025~125~~Rovereto~RoveretOpen Città della Pace~10-11|1079~125~~Lisbonne~Lisboa Belem Open~10-11|345~250~h~Osaka~Kinoshita Group Japan Open~10-16|963~500~h~Ningbo~Ningbo Open~10-16|1037~125~~Rio de Janeiro~Río Ladies Open by MundoTênis Tours~10-17|232~250~h~Canton~Guangzhou Open~10-23|264~500~h~Tokyo~Toray Pan Pacific Open Tennis~10-23|1080~125~~Curitiba~Curitiba Open~10-25|1081~125~~Courmayeur~Valle D'Aosta Ladies Open~10-25|1034~125~~Querétaro~Queretaro Open~10-26|380~250~h~Hong Kong~Prudential Hong Kong Tennis Open~10-30|889~250~h~Chennai~Chennai Open~10-31|1083~125~h~Miami~American Tennis Open Miami~10-31|1007~125~~Cali~Reto Win Tennis Cali Open~11-01|1082~125~~Luanda~Angola Ladies Open~11-01|382~Finales~h~Indian Wells~FAGE WTA Finals Indian Wells~11-08|1031~125~h~Austin~Austin 125~11-08|1084~125~~Sopo~DIRECTV Open Presentado por Compesar~11-08|904~125~~Colina~LP Open by IND~11-15|867~125~~Buenos Aires~IEB+ Argentina Open~11-22|801~125~~Angers~Open Angers Loire Trélazé~11-30|1038~125~~Quito~Quito Open~11-30|504~125~~Limoges~Open BLS de Limoges~12-13","2027":"970~500~h~Brisbane~Brisbane International presented by ANZ~01-03|925~250~h~Auckland~ASB Classic~01-04|979~125~~Canberra~Workday Canberra International~01-04|245~250~h~Hobart~Hobart International~01-11|611~500~h~Adelaide~Adelaide International~01-11|154~GC~h~Open d’Australie~~01-17|1055~125~~Manille~125 Philippine Women's Open~01-25|793~250~h~Cluj-Napoca~Transylvania Open powered by Kaufland~01-31|930~500~h~Abu Dhabi~Mubadala Abu Dhabi Open presented by Abu Dhabi Sports Council~01-31|1053~250~h~Ostrava~Ostrava Open~01-31|503~125~~Bombay~L&T Maha Open~02-01|1087~125~~Perth~Perth Tennis International 1~02-01|256~1000~h~Doha~Qatar Doha Bank Open~02-05|408~?~~~Thailand Open~02-06|1056~125~~Oeiras~Oeiras 1 Jamor Indoor~02-06|1088~125~~Perth~Perth Tennis International 2~02-06|1057~125~~Oeiras~Oeiras 2 Jamor Indoor~02-13|25~1000~h~Dubaï~Dubai Duty Free Tennis Championships~02-20|908~250~h~Austin~ATX Open~02-20|911~500~h~Mérida~Mérida Open~02-20|1059~125~~Les Sables d'Olonne~Open Arena Les Sables d'Olonne~02-20|1012~125~~Antalya~Megasaray Hotels Open 1~02-21|976~125~~Antalya~Megasaray Hotels Open 2~02-28|411~1000~h~Indian Wells~BNP Paribas Open~03-01|1063~125~h~Austin~Austin 125 2~03-06|713~1000~h~Miami~Miami Open presented by Itau~03-14|1058~125~~Dubrovnik~Dubrovnik Open~03-20|228~500~c~Charleston~Credit One Charleston Open~03-27|524~250~c~Bogotá~Copa Colsanitas Colsubsidio~03-27|199~500~c~Linz~Upper Austria Ladies Linz~04-03|254~500~c~Stuttgart~Porsche Tennis Grand Prix~04-10|900~250~c~Rouen~Open Capfinances Rouen Métropole~04-10|413~1000~c~Madrid~Mutua Madrid Open~04-18|231~250~c~Rabat~Grand Prix Son Altesse Royale  La Princesse Lalla Meryem~04-25|414~1000~c~Rome~Internazionali BNL d'Italia~05-03|237~500~c~Strasbourg~Internationaux de Strasbourg presented by Mammotion~05-14|172~GC~c~Roland-Garros~~05-16|415~250~g~'s-Hertogenbosch~Libéma Open~06-05|997~500~g~Londres~The HSBC Championships~06-05|635~500~g~Berlin~VANDA Pharmaceuticals Berlin Tennis Open~06-12|866~250~g~Nottingham~Lexus Nottingham Open~06-12|636~500~g~Bad Homburg~Bad Homburg Open powered by Solarwatt~06-18|444~250~g~Eastbourne~Lexus Eastbourne Open~06-19|188~GC~g~Wimbledon~~06-20|1002~250~c~Hambourg~MSC Hamburg Ladies Open~07-10|1069~250~h~Athènes~Vanda Pharmaceuticals Athens Open~07-10|401~250~h~Prague~Livesport Prague Open~07-17|874~250~c~Iasi~Unicredit Iasi Open~07-17|888~500~h~Washington~Mubadala Citi DC Open~07-24|1067~250~h~Memphis~The Memphis Classic~07-24|421~1000~h~Toronto~Omnium Banque Nationale présenté par Rogers~07-30|718~1000~h~Cincinnati~Cincinnati Open~08-10|341~500~h~Monterrey~Abierto GNP Seguros~08-20|189~GC~h~US Open~~08-22|887~500~h~Guadalajara~Guadalajara Open presentado por Santander~09-10|1005~250~h~São Paulo~SP Open~09-11|811~250~h~Séoul~Korea Open~09-18|1009~500~h~Singapour~Singapore Tennis Open~09-18|959~1000~h~Pékin~China Open~09-27|381~1000~h~Wuhan~Wuhan Open~10-09|345~250~h~Osaka~Kinoshita Group Japan Open~10-16|963~500~h~Ningbo~Ningbo Open~10-16|232~250~h~Canton~Guangzhou Open~10-23|264~500~h~Tokyo~Toray Pan Pacific Open Tennis~10-23|380~250~h~Hong Kong~Prudential Hong Kong Tennis Open~10-30|1089~125~~Manille~Philippine Women's Open~10-30|382~Finales~h~Indian Wells~FAGE WTA Finals Indian Wells~11-09"}};
+const $=s=>document.querySelector(s),view=$('#view'),dlg=$('#dlg');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SURF={hard:'Dur',clay:'Terre battue',grass:'Gazon',carpet:'Moquette'},SF={h:'hard',c:'clay',g:'grass'};
+const ROUND=r=>({'Final':'Finale','Semifinal':'Demi-finale','Quarterfinal':'Quart de finale','Round of 16':'Huitième de finale','Group Stage':'Poules','Qualifying Final':'Qualifs, dernier tour','3rd Place Match':'3e place'}[r]||String(r||'').replace(/^Qualifying (\d).*$/,'Qualifs, tour $1').replace(/^Round (\d+)$/,'Tour $1'));
+const surf=s=>SURF[s]?s:'hard',pct=x=>Math.round(x*100);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const plus=(n,b=new Date())=>new Date(b.getFullYear(),b.getMonth(),b.getDate()+n);
+const noon=d=>new Date(d+'T12:00');
+const last=n=>{const p=String(n).split(' ');return p.length>1?p.slice(1).join(' '):n};
+const brief=n=>{const p=String(n).split(' ');return p.length>1?p[0][0]+'. '+p.slice(1).join(' '):n};
+const fdate=d=>noon(String(d).slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+const hour=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+
+/* ---------- mémoire du téléphone ---------- */
+const KEY='balle-de-match-1';
+let S={tour:'atp',relay:'',ltk:'',lt:{},picks:{},favs:{atp:[],wta:[]},cur:{},duel:{},past:{},tn:{}},credits=null;
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+if(String(S.past.open).startsWith('api:'))S.past.open=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let SNAP=null; // aperçu sans réseau : quelques vrais tournois enregistrés
+const demo=()=>!!SNAP,space=()=>demo()?'demo':'reel',aces=()=>!demo()&&!!S.relay;
+
+/* ---------- réseau ---------- */
+const mem={};
+async function net(url,ttl){
+  const c=mem[url];if(c&&Date.now()-c.t<ttl*1e3)return c.d;
+  let r;try{r=await fetch(url)}catch{throw Error('Pas de réponse. Vérifie ta connexion, puis réessaie.')}
+  if(!r.ok)throw Object.assign(Error(r.status===429?'Trop de demandes d’un coup. Réessaie dans une minute.':'La source a répondu par une erreur ('+r.status+').'),{status:r.status});
+  const d=await r.json();mem[url]={t:Date.now(),d};return d;
+}
+
+/* ---------- AcesAPI (facultatif), via le relais ---------- */
+async function api(tool,params,hours){
+  const k='bdm:'+tool+JSON.stringify(params)+S.tour,now=Date.now();
+  if(mem[k]&&now-mem[k].t<hours*36e5)return mem[k].d;
+  try{const c=JSON.parse(localStorage.getItem(k));if(c&&now-c.t<hours*36e5){mem[k]=c;return c.d}}catch{}
+  let r;
+  try{r=await fetch(S.relay+'/'+tool,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...params,league:S.tour==='wta'?'wta':'tennis'})})}
+  catch{throw Error('Le relais ne répond pas. Vérifie son adresse dans Réglages et ta connexion.')}
+  const cr=r.headers.get('x-credits-remaining');if(cr!==null)credits=cr;
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error({401:'Clé AcesAPI refusée : vérifie le secret ACES_KEY du relais.',402:'Plus de crédits AcesAPI ce mois-ci.',403:'Le relais refuse cette page : vérifie la variable ORIGIN.',429:'Trop de demandes d’un coup. Réessaie dans une minute.'}[r.status]||'AcesAPI a répondu par une erreur ('+r.status+').');
+  const e={t:now,d:j.data??j};mem[k]=e;
+  try{localStorage.setItem(k,JSON.stringify(e))}catch{for(const x of Object.keys(localStorage))if(x.startsWith('bdm:'))localStorage.removeItem(x)}
+  return e.d;
+}
+const MAJ=/australian open|roland.?garros|french open|wimbledon|us open/i;
+const norm=m=>({id:String(m.match_id),t:m.tournament,surface:surf(m.surface),start:m.starts_at||m.match_date+'T12:00',round:m.round,
+  p:[1,2].map(i=>({id:String(m['player'+i+'_id']??''),name:m['player'+i]||'À déterminer',c:m['player'+i+'_country']||'',seed:m['seed'+i]})),
+  w:m.winner_id==null?null:String(m.winner_id),status:m.status,outcome:m.outcome,score:m.score||'',lost:Math.min(m.sets1??0,m.sets2??0),prob:m.win_prob?.player1??null});
+
+/* ---------- ESPN : résultats, direct, tableaux, classements ---------- */
+const ESPN='https://site.api.espn.com/apis/site/v2/sports/tennis/';
+const CATN={GC:'Grand Chelem',1000:'1000',500:'500',250:'250',125:'125',Finales:'Finales','?':'Autre'};
+const catLabel=(c,t)=>c==='GC'||c==='Finales'?CATN[c]:c==='125'&&t==='atp'?'Challenger 125':c==='?'?'WTA':(t==='wta'?'WTA ':c==='1000'?'Masters ':'ATP ')+c;
+const seasons=()=>Object.keys(CATALOG.atp).map(Number);
+const list=(tour,y)=>(CATALOG[tour][y]||'').split('|').filter(Boolean).map(r=>{const[id,cat,s,city,name,md]=r.split('~');return{id:id+'-'+y,cat,s:SF[s]||'',city:city||name,name,start:y+'-'+md}});
+const info=(tid,tour)=>{const[n,y]=String(tid).split('-');for(const z of[+y,2026,2027,2025]){const f=list(tour,z).find(t=>t.id.split('-')[0]===n);if(f)return f}return{cat:tour==='wta'?'125':'?',s:'',city:'',name:''}};
+const ctry=f=>(/\/500\/(\w+)\.png/.exec(f?.href||f||'')?.[1]||'').toUpperCase();
+function enorm(c,ev,tour,slug){
+  const I=info(ev.id,tour),st=c.status?.type||{},cs=[...c.competitors].sort((a,b)=>a.order-b.order),dbl=/doubles/.test(slug);
+  const p=cs.map(x=>{const n=dbl?x.roster?.athletes?.map(a=>last(a.displayName||'')).join(' / ')||x.roster?.displayName:x.athlete?.displayName,tbd=!n||n==='TBD'||/TBD/.test(n);
+    return{id:tbd?'':String(x.id),name:tbd?'À déterminer':n,s:tbd?'':dbl?n:brief(n),c:dbl?'':ctry(x.athlete?.flag),sets:(x.linescores||[]).map(l=>[l.value,l.tiebreak])}});
+  const wi=cs.findIndex(x=>x.winner),w=wi<0?null:p[wi].id,a=p[wi<0?0:wi].sets,b=p[wi<0?1:1-wi].sets;
+  const status=st.state==='in'?'live':st.state==='post'&&(w||/CANCEL|WALKOVER/.test(st.name))?'final':'scheduled';
+  const outcome=status!=='final'?null:/WALKOVER/.test(st.name)?'walkover':/RETIRED|DEFAULT|ABANDON/.test(st.name)?'retired':w?'completed':'canceled';
+  const score=a.map((x,i)=>x[0]+'-'+(b[i]?.[0]??0)+(x[1]!=null&&b[i]?.[1]!=null?'('+Math.min(x[1],b[i][1])+')':'')).join(' ')+(outcome==='retired'?' ab.':outcome==='walkover'?'Forfait':outcome==='canceled'?'Annulé':'');
+  return{id:String(c.id),tid:ev.id,t:MAJ.test(ev.name)?I.city||ev.name:I.city?I.city:ev.name,tn:ev.name,cat:I.cat,surface:I.s||'hard',ns:!I.s,start:c.date,tv:c.timeValid!==false,round:c.round?.displayName,rid:+c.round?.id||0,slug,dbl,p,w,status,outcome,score,det:st.shortDetail||'',
+    lost:w?b.filter((x,i)=>x[0]>(a[i]?.[0]??0)).length:0,court:c.venue?.court||'',prob:null,bo5:tour==='atp'&&!!ev.id.match(/^(154|172|188|189)-/)&&+c.round?.id<9};
+}
+const flat=(ev,tour)=>(ev.groupings||[]).flatMap(g=>g.competitions.filter(c=>c.competitors?.length===2).map(c=>enorm(c,ev,tour,g.grouping.slug)));
+const mine=m=>S.tour==='atp'?/^mens-/.test(m.slug):/^womens-/.test(m.slug);
+const ymd=d=>d.replace(/-/g,'');
+const EV={
+  async span(a,b,ttl=40){
+    if(demo())return Object.values(SNAP.ev).filter(e=>(e.groupings||[]).some(g=>g.grouping.slug===(S.tour==='atp'?'mens-singles':'womens-singles'))).flatMap(e=>flat(e,S.tour)).filter(m=>mine(m));
+    const d=await net(ESPN+S.tour+'/scoreboard?limit=1000&dates='+ymd(a)+(b&&b!==a?'-'+ymd(b):''),ttl);
+    return(d.events||[]).flatMap(e=>flat(e,S.tour)).filter(mine);
+  },
+  async one(tid,tour=S.tour,ttl=40){
+    const e=demo()?SNAP.ev[tid]:await net(ESPN+tour+'/scoreboard/'+tid,ttl).catch(x=>{if(x.status>=400&&x.status<429)throw Error('Ce tournoi n’a pas de tableau dans la base.');throw x});
+    if(!e)throw Error('L’aperçu ne contient pas ce tableau. Il s’ouvrira sur ta page GitHub.');
+    return{name:e.name,M:flat(e,tour)};
+  },
+  async ranks(tour=S.tour){
+    const d=await net(ESPN+tour+'/rankings',6*3600);
+    return(d.rankings?.[0]?.ranks||[]).map(r=>({id:String(r.athlete.id),name:r.athlete.displayName,c:r.athlete.citizenshipCountry||ctry(r.athlete.flag),rank:r.current,prev:r.previous,pts:r.points,age:r.athlete.age}));
+  }
+};
+// Sans Elo : chance estimée d'après le classement (exposant calé sur les matchs de l'automne 2026)
+const byRank=(a,b)=>1/(1+((a||200)/(b||200))**.6);
+async function odds(ms){
+  const R=Object.fromEntries((await EV.ranks().catch(()=>[])).map(r=>[r.id,r.rank]));
+  for(const m of ms){if(m.dbl||!m.p[0].id||!m.p[1].id)continue;m.p.forEach(p=>p.rk=R[p.id]);if(R[m.p[0].id]||R[m.p[1].id]){m.prob=byRank(R[m.p[0].id],R[m.p[1].id]);m.src='classement'}}
+  if(aces())try{const d=await api('get_schedule',{from:iso(plus(-3)),to:iso(plus(7))},3),W=Object.fromEntries((d.matches||[]).map(x=>[String(x.match_id),x]));
+    for(const m of ms){const x=W[m.id];if(x?.win_prob){m.prob=String(x.player1_id)===m.p[0].id?x.win_prob.player1:x.win_prob.player2;m.src='Elo'}}}catch{}
+  return ms;
+}
+
+/* ---------- Challengers 125 et coupes en direct (clé gratuite livetennisapi.com) ---------- */
+const LT='https://api.livetennisapi.com/api/public/v1/matches?tier=challenger_125,davis_cup,bjk_cup&limit=200&status=';
+async function lt(status,ttl){
+  const url=LT+status,c=mem[url];if(c&&Date.now()-c.t<ttl*1e3)return c.d;
+  const t=iso(new Date());if(S.lt.d!==t)S.lt={d:t,n:0};
+  if(S.lt.n>=90){if(c)return c.d;throw Error('Quota gratuit du jour presque épuisé pour les 125 et les coupes. Reprise demain.')}
+  S.lt.n++;save();
+  let r;try{r=await fetch(url,{headers:{'X-API-Key':S.ltk}})}catch{throw Error('Live Tennis API ne répond pas.')}
+  if(!r.ok)throw Error({401:'Clé Live Tennis API refusée : vérifie-la dans Réglages.',429:'Quota Live Tennis API atteint. Réessaie plus tard.'}[r.status]||'Live Tennis API a répondu par une erreur ('+r.status+').');
+  const d=((await r.json()).data||[]).filter(m=>m.gender!==(S.tour==='atp'?'women':'men')||/cup/.test(m.tier)).map(m=>{const g=m.score?.games||[],pts=m.score?.points||[];
+    return{id:'lt'+m.id,tid:'lt'+m.tournament_id+m.tier,t:m.tournament,tn:m.tournament,cat:{challenger_125:'125',davis_cup:'Coupe Davis',bjk_cup:'BJK Cup'}[m.tier],surface:surf(m.surface),start:m.scheduled_time,tv:!!m.scheduled_time,round:m.is_qualifying?'Qualifs':{F:'Final',SF:'Semifinal',QF:'Quarterfinal',R16:'Round of 16',R32:'Round 1',RR:'Group Stage'}[/cup/.test(m.tier)?'':m.round_code]||(/cup/.test(m.tier)?'Rencontre':''),rid:0,ext:1,dbl:m.is_doubles,
+      p:['p1','p2'].map((k,i)=>{const x=m.players?.[k]||{};return{id:String(x.id??k),name:x.name||'À déterminer',s:m.is_doubles?x.name:brief(x.name||''),c:(x.country||'').toUpperCase(),sets:(g[i]||[]).map(v=>[v]),pt:pts[i]}}),w:null,status:m.status==='live'?'live':'scheduled',det:'',score:'',court:m.court||''}});
+  mem[url]={t:Date.now(),d};return d;
+}
+
+/* ---------- Wikipédia : Challengers 125, Coupe Davis, Billie Jean King Cup ---------- */
+async function wiki(page){
+  if(demo()){if(SNAP.wiki[page])return SNAP.wiki[page];throw Error('L’aperçu ne contient pas ce tableau. Il s’ouvrira sur ta page GitHub.')}
+  const d=await net('https://en.wikipedia.org/w/api.php?action=parse&prop=wikitext&format=json&formatversion=2&redirects=1&origin=*&page='+encodeURIComponent(page),600);
+  if(!d.parse)throw Error('Wikipédia n’a pas encore cette page. Reviens plus près du tournoi.');
+  return d.parse.wikitext;
+}
+const NAT={ARG:'Argentine',AUS:'Australie',AUT:'Autriche',BEL:'Belgique',BIH:'Bosnie-Herzégovine',BRA:'Brésil',BUL:'Bulgarie',CAN:'Canada',CHI:'Chili',CHN:'Chine',COL:'Colombie',CRO:'Croatie',CZE:'Tchéquie',DEN:'Danemark',ECU:'Équateur',EGY:'Égypte',ESP:'Espagne',EST:'Estonie',FIN:'Finlande',FRA:'France',GBR:'Grande-Bretagne',GEO:'Géorgie',GER:'Allemagne',GRE:'Grèce',HUN:'Hongrie',INA:'Indonésie',IND:'Inde',IRL:'Irlande',ISR:'Israël',ITA:'Italie',JPN:'Japon',KAZ:'Kazakhstan',KOR:'Corée du Sud',LAT:'Lettonie',LTU:'Lituanie',LUX:'Luxembourg',MAR:'Maroc',MEX:'Mexique',MON:'Monaco',NED:'Pays-Bas',NOR:'Norvège',NZL:'Nouvelle-Zélande',PAR:'Paraguay',PER:'Pérou',POL:'Pologne',POR:'Portugal',ROU:'Roumanie',SLO:'Slovénie',SRB:'Serbie',SUI:'Suisse',SVK:'Slovaquie',SWE:'Suède',THA:'Thaïlande',TPE:'Taïwan',TUN:'Tunisie',TUR:'Turquie',UKR:'Ukraine',URU:'Uruguay',USA:'États-Unis',UZB:'Ouzbékistan',VEN:'Venezuela'};
+const unent=s=>s.replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/<ref[^>]*\/>|<ref.*?<\/ref>/gs,'').replace(/<!--.*?-->/gs,'');
+function params(b){ // découpe un modèle sur ses | de premier niveau
+  const o={};let d=0,cur='',parts=[];
+  for(let i=2;i<b.length-2;i++){const t=b.substr(i,2);if(t==='{{'||t==='[['){d++;cur+=t;i++}else if(t==='}}'||t===']]'){d--;cur+=t;i++}else if(b[i]==='|'&&!d){parts.push(cur);cur=''}else cur+=b[i]}
+  parts.push(cur);for(const p of parts.slice(1)){const e=p.indexOf('=');if(e>0)o[p.slice(0,e).trim()]=p.slice(e+1).trim()}return o;
+}
+function wname(v){
+  const nat=/\{\{(?:davis|fed)[\w-]*\|([^}|]+)/.exec(v);if(nat){const c=nat[1].trim(),k=NAT[c]?c:Object.keys(NAT).find(x=>NAT[x]===c)||c;return{name:NAT[k]||c,s:NAT[k]||c,c:NAT[k]?k:'',id:c}}
+  const l=/\[\[([^\]|]+)/.exec(v),c=/\{\{flag\w*\|([A-Z]{3})/.exec(v)?.[1]||'',n=(l?l[1]:v.replace(/\{\{[^}]*\}\}|'''?|<[^>]+>/g,'')).replace(/ \(.*?\)/,'').trim();
+  return n&&!/^bye$/i.test(n)?{name:n,s:brief(n),c,id:n}:{name:'À déterminer',s:'',c:'',id:''};
+}
+function brackets(wt){
+  const out=[],re=/\{\{\s*\d+Team\w*Bracket[^|\n}]*/g;let m;
+  while(m=re.exec(wt)){
+    let d=0,i=m.index;for(;i<wt.length;i++){const t=wt.substr(i,2);if(t==='{{'){d++;i++}else if(t==='}}'){d--;i++;if(!d)break}}
+    const P=params(wt.slice(m.index,i+1)),R={};re.lastIndex=i;
+    for(const k in P){const a=/^RD(\d+)-team0*(\d+)$/.exec(k);if(a)(R[a[1]]||={})[a[2]]=k}
+    const H=[...wt.slice(0,m.index).matchAll(/^==+\s*(.*?)\s*==+\s*$/gm)].map(x=>x[1]);
+    const size=+/\d+/.exec(m[0])[0],rounds=Object.keys(R).map(Number).sort((a,b)=>a-b).map(r=>Array.from({length:Math.max(1,size/2**r)},(_,j)=>{
+      const ks=[2*j+1,2*j+2].map(n=>R[r][n]);if(!ks[0]&&!ks[1])return null;
+      const p=ks.map(k=>{if(!k)return{name:'Exempt',s:'',c:'',id:''};const b=k.replace('team','score'),x=wname(P[k]),sets=[];
+        const one=v=>{v=(v||'').replace(/'''?/g,'').replace(/\{\{[^}]*\}\}/g,'').trim();const q=/^(\d+)(?:<sup>\s*\(?([\w]+)\)?\s*<\/sup>)?/.exec(v);return q?[+q[1],/^\d+$/.test(q[2])?+q[2]:undefined]:null};
+        if(P[b]!==undefined){const v=one(P[b]);if(v)sets.push(v)}else for(let s=1;s<6;s++){const v=one(P[b+'-'+s]);if(v)sets.push(v)}
+        return{...x,sets,b:/'''/.test(P[k]),seed:(P[k.replace('team','seed')]||'').replace(/&nbsp;|<[^>]+>/g,'').trim()}});
+      const w=p[0].b!==p[1].b?p.find(x=>x.b).id:null;
+      return{id:'w'+m.index+'-'+r+'-'+j,p,w,status:w?'final':'scheduled',rid:r,surface:'hard',score:'',wk:1}}));
+    out.push({size,H,rounds});
+  }
+  return out;
+}
+async function wikiDraw(page){
+  let wt=unent(await wiki(page));const q=wt.search(/^==+\s*Qualif/m);if(q>0)wt=wt.slice(0,q);
+  const B=brackets(wt);if(!B.length)throw Error('Le tableau n’est pas encore publié sur Wikipédia.');
+  const[F,...X]=B;if(!X.length)return F.rounds;
+  const n=Math.max(...X.map(b=>b.rounds.length)),sec=Array.from({length:n},(_,r)=>X.flatMap(b=>b.rounds[r]||[]));
+  if(sec.at(-1).length===F.rounds[0].length)sec.pop();
+  return[...sec,...F.rounds];
+}
+async function cup(kind,y){
+  const page=y+(kind==='davis'?' Davis Cup':' Billie Jean King Cup'),wt=unent(await wiki(page)),B=brackets(wt),out=[];
+  const main=B.find(b=>b.size>=8);if(main)out.push({n:'Phase finale',rounds:main.rounds});
+  const q=B.filter(b=>b.size===4&&b.H.some(h=>/Qualifier/i.test(h))&&b.H.at(-1)==='Bracket');if(q.length)out.push({n:'Qualifications',rounds:[0,1].map(r=>q.flatMap(b=>b.rounds[r]||[]))});
+  if(kind!=='davis'){let h='';const G={};
+    for(const l of wt.split('\n')){const t=/^==+\s*(.*?)\s*==+/.exec(l);if(t){h=t[1];continue}
+      const c=l.split('||');if(c.length<3||!/\{\{fed/.test(c[0])||!/\{\{fed/.test(c[2]))continue;
+      const s=/(\d)\s*[–-]\s*(\d)/.exec(c[1].replace(/.*\|/,'')),p=[c[0],c[2]].map((v,i)=>({...wname(v),b:/'''/.test(v),sets:s?[[+s[i+1]]]:[]})),w=p[0].b!==p[1].b?p.find(x=>x.b).id:null;
+      (G[/play-?offs/i.test(h)?'Barrages':/qualif/i.test(h)?'Qualifications':h]||=[]).push({id:'c'+h+p[0].id,p,w,status:w?'final':'scheduled',surface:'hard',score:'',wk:1})}
+    for(const k in G)out.push({n:k,rounds:[G[k]]})}
+  if(!out.length)throw Error('Les tableaux '+y+' ne sont pas encore publiés sur Wikipédia.');
+  return{page,out};
+}
+async function chall(y){
+  const wt=unent(await wiki(y+' ATP Challenger Tour')),L=[];let wk='';
+  const MO={January:'janv.',February:'févr.',March:'mars',April:'avril',May:'mai',June:'juin',July:'juil.',August:'août',September:'sept.',October:'oct.',November:'nov.',December:'déc.'};
+  for(const l of wt.split('\n')){
+    const d=/\|\s*(January|February|March|April|May|June|July|August|September|October|November|December) (\d+)/.exec(l);if(d)wk=d[2]+' '+MO[d[1]];
+    if(!/Challenger 125 /.test(l))continue;
+    const n=/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]\s*<br ?\/?>\s*\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/.exec(l),s=/(Hard|Clay|Grass)/.exec(l)?.[1].toLowerCase(),g=/\[\[([^\]|]*[–-] (?:Men's s|S)ingles)\s*\|/.exec(l);
+    if(n)L.push({name:n[1],city:n[2],s:s||'',wk,page:g?.[1].trim()||''});
+  }
+  return L;
+}
+
+/* ---------- reconstitution d'un tableau à partir des matchs ESPN ---------- */
+function build(M){
+  const by={};for(const m of M)if(m.rid>0&&m.rid<8)(by[m.rid]||=[]).push(m);
+  const ks=Object.keys(by).map(Number).sort((a,b)=>a-b);if(!ks.length)return[];
+  const out=[];let next=by[ks.at(-1)].sort((a,b)=>a.id-b.id);out.unshift(next);
+  for(let k=ks.length-2;k>=0;k--){
+    const pool=by[ks[k]].sort((a,b)=>a.id-b.id),used=new Set(),slots=[];
+    for(const x of next)for(let i=0;i<2;i++){const p=x?.p?.[i],f=p?.id?pool.find(m=>!used.has(m)&&m.p.some(q=>q.id===p.id)):null;if(f){used.add(f);slots.push(f)}else slots.push(p?.id?{bye:p}:null)}
+    const rest=pool.filter(m=>!used.has(m));for(let i=0;i<slots.length&&rest.length;i++)if(!slots[i])slots[i]=rest.shift();
+    next=[...slots,...rest];out.unshift(next);
+  }
+  return out;
+}
+
+/* ---------- joueurs et matchs inventés pour l'aperçu ---------- */
+const FAKE={atp:'Luca Ferrandi ITA,Théo Marchal FRA,Niklas Brandt GER,Iker Solana ESP,Owen Hartley GBR,Mateus Ribeira BRA,Jonas Lindqvist SWE,Tomas Havelka CZE,Diego Pereda ARG,Ryo Takemura JPN,Cole Whitaker USA,Bram Verhoeven BEL',
+wta:'Camille Rouvier FRA,Elena Baldassi ITA,Anya Korsak POL,Sofia Valdera ESP,Hannah Kessler GER,Mei Shirakawa JPN,Grace Ellwood GBR,Marta Kovalka CZE,Julia Santarem BRA,Nora Dahlberg SWE,Tessa Monroe USA,Lien Desmedt BEL'};
+const rnd=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;h=Math.imul(h,1540483477);h^=h>>>15;return(h>>>0)/4294967296};
+const cast=t=>FAKE[t].split(',').map((x,i)=>{const id='d'+t+i,e=2210-i*38;return{id,name:x.slice(0,-4),c:x.slice(-3),rank:i+1,pts:9200-i*640,elo:e,surf:Object.fromEntries(['hard','clay','grass'].map(s=>[s,Math.round(e-40+rnd(id+s)*110-30)]))}});
+const win=(a,b,s)=>{const f=p=>s&&p.surf[s]?(p.surf[s]+p.elo)/2:p.elo;return 1/(1+10**((f(b)-f(a))/400))};
+function play(id,a,b,s,start,done,round,t){
+  const pr=win(a,b,s),w=rnd(id+'w')<pr?a:b,l=rnd(id+'l')<.42?1:0,g=i=>['6-4','6-3','7-5','6-2','7-6(4)'][Math.floor(rnd(id+'g'+i)*5)];
+  return{id,t,surface:s,start,round,p:[a,b].map(x=>({id:x.id,name:x.name,c:x.c})),w:done?w.id:null,status:done?'final':'scheduled',outcome:done?'completed':null,score:done?(l?g(1)+' 4-6 '+g(2):g(1)+' '+g(2)):'',lost:l,prob:pr,bo5:false};
+}
+function fakeDays(){
+  const out=[],P=cast(S.tour);
+  for(let o=-3;o<=4;o++){const d=plus(o),k=S.tour+iso(d),q=[...P].sort((a,b)=>rnd(k+a.id)-rnd(k+b.id));
+    [11,13,15,20].forEach((h,i)=>{const st=new Date(d);st.setHours(h);out.push(play('demo-'+k+'-'+i,q[i*2],q[i*2+1],['clay','clay','hard','grass'][i],st.toISOString(),Date.now()>+st+9e6,'Round '+(1+i%2),['Open des Pins','Open des Pins','Coupe des Embruns','Trophée du Parc'][i]))})}
+  return out;
+}
+const fakeRecent=(p,n=8)=>{const o=cast(S.tour).filter(x=>x.id!==p.id);return Array.from({length:n},(_,i)=>{const b=o[Math.floor(rnd(p.id+'o'+i)*o.length)],d=plus(-6-i*5);return play('r'+p.id+i,p,b,['hard','clay','grass'][i%3],d.toISOString(),true,'Round 2',['Coupe des Embruns','Open des Pins','Trophée du Parc'][i%3])})};
+
+
+
+/* ---------- une seule façon de demander les données ---------- */
+const DATA={
+  async days(){
+    if(demo())return fakeDays();
+    // une plage de dates ne rend que les tournois qui y débutent : on ajoute ceux déjà en cours
+    const seen={},parts=await Promise.all([EV.span(iso(plus(-3)),'',3600),EV.span(iso(plus(-3)),iso(plus(8)),1800),EV.span(iso(new Date()))]);
+    for(const L of parts)for(const m of L)seen[m.id]=m;const lo=plus(-3),hi=plus(9);
+    const ms=Object.values(seen).filter(m=>new Date(m.start)>=lo&&new Date(m.start)<hi).filter(m=>!m.dbl&&(m.p[0].id||m.p[1].id));
+    // pronos plus anciens encore sans résultat : on relit leur tournoi
+    const have=new Set(ms.map(m=>m.id)),late=[...new Set(Object.entries(S.picks).filter(([id,p])=>p.sp==='reel'&&p.tour===S.tour&&!p.res&&p.tid&&!have.has(id)).map(([,p])=>p.tid))].slice(0,3);
+    for(const t of late)settle((await EV.one(t).catch(()=>({M:[]}))).M);
+    return odds(ms);
+  },
+  async ranking(){return demo()?cast(S.tour):EV.ranks()},
+  async search(q){return((await api('search_players',{name:q},72)).players||[]).map(r=>({id:String(r.player_id),name:r.name,c:r.country,rank:r.current_rank}))},
+  async player(id){
+    if(demo()){const p=cast(S.tour).find(x=>x.id===id);if(!p)throw Error('Ce joueur n’existe pas dans l’aperçu.');
+      const by=['hard','clay','grass'].map(s=>{const n=40+Math.floor(rnd(id+s+'n')*120),w=Math.round(n*Math.min(.85,Math.max(.4,(p.surf[s]-1300)/1050)));return{s,w,l:n-w}});
+      return{...p,by,w:by.reduce((a,x)=>a+x.w,0),l:by.reduce((a,x)=>a+x.l,0),titles:Math.max(0,14-p.rank),gs:p.rank===1?2:0,recent:fakeRecent(p)}}
+    if(!aces()){const p=(await EV.ranks()).find(x=>x.id===id);return{id,name:'',c:'',...p,lite:1,by:[],recent:[],surf:{}}}
+    const d=await api('get_player',{player_id:id},20),r=d.record||{};
+    return{id,name:d.player?.name,c:d.player?.country,rank:d.ranking?.rank,pts:d.ranking?.points,elo:d.rating?.overall,surf:Object.fromEntries(Object.entries(d.rating?.by_surface||{}).map(([k,v])=>[k,v?.rating])),
+      by:(d.by_surface||[]).map(x=>({s:x.surface,w:x.wins,l:x.losses})),w:r.wins,l:r.losses,titles:r.titles,gs:r.grand_slam_titles,recent:(d.recent_matches||[]).map(norm)};
+  },
+  async h2h(a,b){
+    if(demo()){const P=cast(S.tour),x=P.find(p=>p.id===a),y=P.find(p=>p.id===b),k=[a,b].sort().join(),n=Math.floor(rnd(k)*6);
+      const M=Array.from({length:n},(_,i)=>play('h'+k+i,x.id<y.id?x:y,x.id<y.id?y:x,['hard','clay','grass'][Math.floor(rnd(k+i)*3)],plus(-60-i*140).toISOString(),true,'Quarterfinal',['Coupe des Embruns','Open des Pins'][i%2]));
+      return{wins:[a,b].map(z=>M.filter(m=>m.w===z).length),M}}
+    if(!aces())return null;
+    const d=await api('get_head_to_head',{player_id:a,opponent_id:b},72);
+    return{wins:[a,b].map(z=>d.summary?.wins?.[z]??0),M:(d.matches||[]).map(norm)};
+  },
+  async history(id){
+    if(demo()){const p=cast(S.tour).find(x=>x.id===id);let r=p.rank;const o=[];for(let i=0;i<26;i++){o.unshift({d:iso(plus(-i*14)),r});r=Math.max(1,r+Math.floor(rnd(id+'h'+i)*4)-1)}return o}
+    if(!aces())return[];
+    const d=await api('get_rankings',{player_id:id,limit:52},72),L=Object.values(d).find(v=>Array.isArray(v)&&v[0]&&'rank'in v[0])||[];
+    return L.map(x=>({d:x.ranking_date||x.date||x.season+'-W'+x.week,r:x.rank})).filter(x=>x.r).sort((a,b)=>a.d<b.d?-1:1);
+  }
+};
+
+/* ---------- points ---------- */
+const worth=p=>Math.round(10/Math.min(.95,Math.max(.1,p??.6)));
+function verdict(p){
+  if(!p.res)return null;if(p.res.void)return{void:1,pts:0};
+  const good=p.res.w===p.w,exact=good&&p.res.full&&p.lost!=null&&p.lost===p.res.lost;
+  return{good,exact,pts:good?worth(p.prob)+(exact?10:0):0,elo:p.fav?p.fav===p.res.w:null};
+}
+function settle(ms){let c=0;for(const m of ms){const p=S.picks[m.id];if(p&&!p.res&&m.status==='final'){p.res=m.outcome==='walkover'||!m.w?{void:1}:{w:m.w,lost:m.lost,full:m.outcome==='completed',score:m.score};c=1}}if(c)save()}
+const tally=()=>{const V=Object.values(S.picks).filter(p=>p.sp===space()).map(verdict).filter(v=>v&&!v.void),E=V.filter(v=>v.elo!==null);return{n:V.length,pts:V.reduce((a,v)=>a+v.pts,0),good:V.filter(v=>v.good).length,elo:E.filter(v=>v.elo).length,ne:E.length}};
+
+/* ---------- morceaux d'écran ---------- */
+let day=iso(new Date()),rday=iso(new Date()),MS=[],LIVE=[],run=0,quiet=false,stamp='';
+const wait='<p class="dim">Chargement…</p>';
+const put=h=>{if(!quiet)view.innerHTML=h};
+const fail=e=>`<div class="msg"><p><b>${esc(e.message)}</b></p><button class="btn" data-act="retry">Réessayer</button></div>`;
+const closed=m=>m.status!=='scheduled'||(m.tv!==false&&Date.now()>=+new Date(m.start));
+const court=(m,sel,o={})=>`<div class="court ${m.surface}">${m.p.map((p,i)=>`<button class="side ${sel&&sel===p.id?'sel':''} ${o.w&&o.w!==p.id?'out':''}" ${o.lock||!p.id?'disabled':''} aria-pressed="${!!sel&&sel===p.id}" data-act="${o.act||'pick'}" data-m="${esc(m.id)}" data-p="${i}"><span class="nm">${esc(p.name)}</span><small>${esc([p.c,p.rk?'n° '+p.rk:'',p.seed?'tête de série '+p.seed:''].filter(Boolean).join(', '))}</small><small>${o.sub?o.sub(p,i):''}</small></button>`).join('')}</div>`;
+const cells=(m,i)=>{const n=Math.max(...m.p.map(p=>p.sets?.length||0));return Array.from({length:n},(_,k)=>{const a=m.p[i].sets?.[k],b=m.p[1-i].sets?.[k];return`<i class="${a&&b&&a[0]>b[0]?'g':''}">${a?a[0]+(a[1]!=null&&b?.[1]!=null&&a[1]<b[1]?`<sup>${a[1]}</sup>`:''):''}</i>`}).join('')};
+const plate=(m,full)=>m.p.map((p,i)=>`<span class="pl ${m.w?(m.w===p.id?'win':'lose'):''}"><span class="n">${esc((full?p.name:p.s?.replace(/^\p{L}\. /u,'')||p.name)||'À déterminer')}${p.c&&full?` <small>${esc(p.c)}</small>`:''}</span><span class="st">${p.pt!=null?`<b>${esc(p.pt)}</b>`:''}${cells(m,i)}</span></span>`).join('');
+const when=m=>m.status==='live'?'<b class="lv">En direct</b>':m.status==='final'?({walkover:'Forfait',retired:'Abandon',canceled:'Annulé'}[m.outcome]||'Terminé'):m.tv===false?'Horaire à venir':hour(m.start);
+const row=m=>`<button class="mr" data-act="detail" data-m="${esc(m.id)}"><span class="tm">${when(m)}<br>${esc(ROUND(m.round))}</span><span>${plate(m,1)}</span></button>`;
+function card(m){
+  const k=S.picks[m.id],over=m.status==='final',live=m.status==='live',lock=closed(m),v=k&&verdict(k),pr=i=>m.prob==null?null:i?1-m.prob:m.prob,by=m.src||'Elo';
+  let foot='';
+  if(over){const w=m.p.find(p=>p.id===m.w);foot=`<div class="row sp"><span>${w?`<b>${esc(last(w.name))}</b> ${esc(m.score)}`:'Sans vainqueur'}</span>${v?(v.void?'<span class="dim">Match annulé, pas de point</span>':v.good?`<span class="ok">Gagné, +${v.pts} pts${v.exact?', score exact':''}</span>`:'<span class="ko">Raté</span>'):'<span class="dim">Pas de prono</span>'}</div>`}
+  else if(live)foot=`<div class="lvb">${plate(m,1)}</div><span class="dim">${k?'Prono verrouillé.':'Trop tard pour ce match.'}</span>`;
+  else if(lock)foot=`<span class="dim">${k?'Prono verrouillé.':'Trop tard pour ce match.'}</span>`;
+  else if(k)foot=`<div class="chips" role="group" aria-label="Score en sets">${(m.bo5?[0,1,2]:[0,1]).map(l=>`<button aria-pressed="${k.lost===l}" data-act="sets" data-m="${esc(m.id)}" data-l="${l}">${m.bo5?3:2}-${l}</button>`).join('')}<span class="dim" style="align-self:center">Score exact : +10</span></div>`;
+  return`<article class="match"><div class="top"><b>${esc(m.t)}</b><span class="dim">${esc(ROUND(m.round))}, ${live?'<b class="lv">en direct</b>':m.tv===false?'horaire à venir':hour(m.start)}</span></div>${court(m,k?.w,{lock,w:m.w,sub:(p,i)=>over||!p.id?'':'+'+worth(pr(i))+' pts'})}
+  ${m.prob==null?'':`<div class="elo" role="img" aria-label="Avis ${by} : ${pct(m.prob)} % contre ${100-pct(m.prob)} %"><i style="width:${pct(m.prob)}%"></i></div><div class="row sp dim"><span>${pct(m.prob)} %</span><span>avis ${by}</span><span>${100-pct(m.prob)} %</span></div>`}
+  <div style="margin-top:6px">${foot}</div>${m.p[0].id&&m.p[1].id?`<button class="link" data-act="toduel" data-m="${esc(m.id)}">Voir le duel</button>`:''}</article>`;
+}
+const nextUp=()=>{const t=iso(plus(-6)),l=seasons().flatMap(y=>list(S.tour,y)).sort((a,b)=>a.start<b.start?-1:1).find(x=>x.start>t&&x.start>iso(new Date()));return l};
+const calm=()=>{const n=nextUp();return`<div class="msg"><b>Aucun match ce jour-là.</b>${n?`<p>Prochain rendez-vous : ${esc(n.city)} (${esc(catLabel(n.cat,S.tour))}), vers le ${fdate(n.start)}.</p><button class="btn" data-act="jump" data-v="${n.start}">Y aller</button>`:''}</div>`};
+function drawDays(){
+  const T=tally(),D=[...new Set(MS.map(m=>iso(new Date(m.start))))].sort(),t=iso(new Date());
+  if(!D.includes(day))day=D.find(d=>d>=t)||D.at(-1)||t;
+  const sc=$('.days')?.scrollLeft;
+  view.innerHTML=`<div class="score"><div><span class="num">${T.pts}</span><span class="dim">points</span></div><div><span class="num">${T.good}/${T.n}</span><span class="dim">bons pour toi</span></div><div><span class="num">${T.elo}/${T.ne}</span><span class="dim">bons pour le favori</span></div></div>
+  ${T.n?'':'<p>Touche le côté du court où tu vois le vainqueur. Plus il est outsider, plus il rapporte.</p>'}
+  <div class="days">${D.map(d=>`<button aria-pressed="${d===day}" data-act="day" data-v="${d}">${d===t?'Aujourd’hui':noon(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'})}<small>${MS.filter(m=>iso(new Date(m.start))===d).length} matchs</small></button>`).join('')}</div>
+  ${D.length?MS.filter(m=>iso(new Date(m.start))===day).sort((a,b)=>a.start<b.start?-1:1).map(card).join(''):`<div class="msg"><b>Aucun match à pronostiquer cette semaine.</b><p>${(n=>n?`Prochain rendez-vous : ${esc(n.city)}, vers le ${fdate(n.start)}. `:'')(nextUp())}En attendant, va jouer dans les Archives.</p></div>`}
+  ${demo()?'<p class="dim">Aperçu : ici, joueurs, matchs et résultats sont inventés. Un prono posé aujourd’hui trouve son résultat environ 2 h 30 après l’heure du match.</p>':''}`;
+  const e=$('.days'),a=$('.days [aria-pressed=true]');if(e)e.scrollLeft=sc??(a?a.offsetLeft-e.offsetLeft-16:0);
+}
+const nameOf=(o,fallback)=>o?esc(o.name):fallback;
+const lines=(M,me)=>M.map(m=>{const w=m.p.find(p=>p.id===m.w),o=me?m.p.find(p=>p.id!==me):null;return`<div class="li"><b>${me?`<span class="${m.w===me?'ok':'ko'}">${m.w===me?'Victoire':'Défaite'}</span> contre ${esc(o?.name)}`:esc(w?.name||'')}</b><span>${esc(m.score)}</span><span class="dim">${esc(m.t)}, ${esc(ROUND(m.round).toLowerCase())}</span><span class="dim">${fdate(m.start)}</span></div>`}).join('');
+const needAces='<div class="msg"><b>Pour aller plus loin</b><p>Le face-à-face, l’Elo, le bilan par surface et la courbe de classement viennent d’AcesAPI. Ajoute ton relais dans Réglages pour les afficher.</p><button class="btn alt" data-act="settings">Réglages</button></div>';
+
+/* ---------- tableaux ---------- */
+const rname=(n,i)=>n===1?'Finale':n===2?'Demies':n===4?'Quarts':n===8?'Huitièmes':(i+1)+(i?'e':'er')+' tour';
+const mini=m=>!m?'<div class="mm none"><span class="pl"><span class="n">À déterminer</span></span></div>':m.bye?`<div class="mm none"><span class="pl"><span class="n">${esc(m.bye.s||m.bye.name)}</span></span><small>Exempt</small></div>`:`<button class="mm ${m.status==='live'?'on':''}" data-act="detail" data-m="${esc(m.id)}">${plate(m)}${m.status==='live'?'<small class="lv">En direct</small>':''}</button>`;
+let TB=null; // {title, sub, groups:[{n,rounds,flat}], g, r}
+function openRound(R){const i=R.findIndex(r=>r.some(m=>m&&!m.bye&&m.status!=='final'));return i<0?R.length-1:i}
+function drawTable(){
+  const G=TB.groups[TB.g],R=G.rounds,r=Math.min(TB.r,R.length-1),a=R[r],b=R[r+1],pair=!G.flat&&b&&a.length===2*b.length;
+  LIVE=TB.groups.flatMap(g=>g.rounds.flat()).filter(m=>m&&!m.bye);
+  view.innerHTML=`<button class="link" data-act="tlist">Tous les tournois</button><h2>${esc(TB.title)}</h2><p class="dim">${esc(TB.sub)}</p>
+  ${TB.groups.length>1?`<div class="chips" role="group" aria-label="Tableau">${TB.groups.map((g,i)=>`<button aria-pressed="${i===TB.g}" data-act="tgroup" data-v="${i}">${esc(g.n)}</button>`).join('')}</div>`:''}
+  ${R.length>1?`<div class="days rounds">${R.map((x,i)=>`<button aria-pressed="${i===r}" data-act="tround" data-v="${i}">${esc(G.names?.[i]||rname(x.length,i))}</button>`).join('')}</div>`:''}
+  ${pair?`<div class="pair">${b.map((m,i)=>`<div class="duo">${mini(a[2*i])}${mini(a[2*i+1])}</div><div class="nx">${mini(m)}</div>`).join('')}</div>`:`<div class="solo">${a.map(m=>mini(m)).join('')}</div>`}
+  <p class="dim">${TB.src}</p>`;
+  const e=$('.rounds'),c=e?.querySelector('[aria-pressed=true]');if(c)e.scrollLeft=c.offsetLeft-e.offsetLeft-60;
+}
+const DRAWN={'mens-singles':'Simple','womens-singles':'Simple','mens-doubles':'Double','womens-doubles':'Double','mixed-doubles':'Double mixte'};
+async function loadTable(k){
+  const[kind,...x]=k.split(':'),v=x.join(':');
+  if(kind==='e'){
+    const T=await EV.one(v),I=info(v,S.tour),y=v.split('-')[1],want=[S.tour==='atp'?'mens':'womens'].flatMap(z=>[z+'-singles',z+'-doubles']).concat('mixed-doubles'),groups=[];
+    for(const s of want){const M=T.M.filter(m=>m.slug===s);if(!M.length)continue;const R=build(M),po=M.filter(m=>m.rid===15);
+      if(R.length||po.length)groups.push({n:DRAWN[s],rounds:po.length?[po,...R]:R,names:po.length?['Poules']:null});
+      const Q=[...new Set(M.filter(m=>m.rid>10&&m.rid<15).map(m=>m.rid))].sort((a,b)=>a-b);if(Q.length)groups.push({n:'Qualifs',flat:1,rounds:Q.map(q=>M.filter(m=>m.rid===q)),names:Q.map((q,i)=>i===Q.length-1?'Dernier tour':(i+1)+(i?'e':'er')+' tour')})}
+    if(!groups.length)throw Error('Le tableau n’est pas encore sorti. Il paraît en général deux ou trois jours avant le tournoi.');
+    return{title:(I.city||T.name)+' '+y,sub:[I.name,catLabel(I.cat,S.tour),SURF[I.s]].filter(Boolean).join(', '),groups,src:'Source : ESPN. Tant que le tournoi n’est pas fini, l’ordre des premiers tours peut différer du tableau officiel.'};
+  }
+  if(kind==='w'){const R=await wikiDraw(v);return{title:v.replace(/ [–-] .*$/,''),sub:'Challenger 125',groups:[{n:'Simple',rounds:R}],src:wsrc(v)}}
+  const[c,y]=x,U=await cup(c,y);return{title:(c==='davis'?'Coupe Davis ':'Billie Jean King Cup ')+y,sub:c==='davis'?'Équipes masculines':'Équipes féminines, ex-Fed Cup',groups:U.out.map(o=>({...o,names:o.n==='Qualifications'&&o.rounds.length===2?['1er tour','2e tour']:null,flat:o.rounds.length<2})),src:wsrc(U.page)+' Le score compte les matchs gagnés dans la rencontre.'};
+}
+const wsrc=p=>`Source : <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(p.replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipédia</a> (CC BY-SA), mise à jour par des bénévoles.`;
+
+/* ---------- écrans ---------- */
+let filt='tous';
+const SCREENS={
+  async pronos(ok){put(wait);const r=await DATA.days();if(!ok())return;MS=r;settle(MS);drawDays()},
+  async resultats(ok){
+    const t=iso(new Date());
+    if(demo()&&rday===t){const d=(await EV.span()).map(m=>iso(new Date(m.start))).sort().at(-1);if(d)rday=d}
+    const head=`<div class="row sp dn"><button class="btn alt" data-act="rday" data-v="-1" aria-label="Jour précédent">‹</button><label class="dl"><span class="num">${rday===t?'Aujourd’hui':noon(rday).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:rday.slice(0,4)===t.slice(0,4)?undefined:'numeric'})}</span><input type="date" id="rdate" value="${rday}" aria-label="Choisir une date"></label><button class="btn alt" data-act="rday" data-v="1" aria-label="Jour suivant">›</button></div>
+    <div class="chips" role="group" aria-label="Filtrer">${[['tous','Tous'],['live','En direct'],['scheduled','À venir'],['final','Terminés']].map(([k,n])=>`<button aria-pressed="${filt===k}" data-act="filt" data-v="${k}">${n}</button>`).join('')}</div>`;
+    put(head+wait);
+    const main=(await EV.span(rday)).filter(m=>iso(new Date(m.start))===rday&&(m.p[0].id||m.p[1].id));let x=[],note='';
+    if(!demo()&&rday>=t){
+      if(S.ltk)try{x=[...(rday===t?await lt('live',300):[]),...await lt('upcoming',1800)].filter(m=>m.status==='live'||(m.start&&iso(new Date(m.start))===rday))}catch(e){note=`<p class="ko">${esc(e.message)}</p>`}
+      else note='<div class="msg"><b>Challengers 125 hommes et coupes par équipes</b><p>Leur direct passe par une clé gratuite, à coller dans Réglages. Leurs tableaux sont déjà dans Tournois.</p><button class="btn alt" data-act="settings">Réglages</button></div>'}
+    if(!ok())return;
+    settle(main);LIVE=[...main,...x];stamp=hour(new Date());
+    const O={GC:0,'Coupe Davis':1,'BJK Cup':1,Finales:1,1000:2,500:3,250:4,125:5,'?':6},n=s=>LIVE.filter(m=>m.status===s&&!m.dbl).length;
+    const G={};for(const m of LIVE)if(!m.dbl||m.ext&&O[m.cat]===1)if(filt==='tous'||m.status===filt)(G[m.tid]||=[]).push(m);
+    const rank={live:0,scheduled:1,final:2};
+    view.innerHTML=head+(demo()?'<p class="dim">Aperçu : vrais résultats de l’automne 2026, enregistrés. Le direct fonctionne depuis ta page GitHub.</p>':`<p class="dim">En direct : ${n('live')}. À venir : ${n('scheduled')}. Terminés : ${n('final')}. Actualisé à ${stamp}.</p>`)+
+    (Object.values(G).sort((a,b)=>O[a[0].cat]-O[b[0].cat]).map(L=>{const m=L[0];return`<section class="tg"><button class="th ${m.ns?'':m.surface}" ${m.ext?'disabled':`data-act="open" data-v="e:${esc(m.tid)}"`}><b>${esc(m.t)}</b><span>${esc(m.ext?m.cat==='125'?'Challenger 125':m.cat:catLabel(m.cat,S.tour))}${m.ext?'':', voir le tableau'}</span></button>${L.sort((a,b)=>rank[a.status]-rank[b.status]||(a.start<b.start?-1:1)).map(row).join('')}</section>`}).join('')||(LIVE.length?'<p class="msg">Aucun match dans ce filtre.</p>':calm()))+note;
+  },
+  async tournois(ok){
+    const t=S.tn;t.y||=new Date().getFullYear();t.c||='GC';
+    if(t.open){put(wait);const T=await loadTable(t.open);if(!ok())return;const same=TB?.key===t.open;TB={...T,key:t.open,g:same?Math.min(TB.g,T.groups.length-1):0,r:0};TB.r=same&&quiet?t.r??0:openRound(T.groups[TB.g].rounds);t.r=TB.r;drawTable();return}
+    TB=null;const ys=seasons(),cs=['GC','1000','500','250','125','Finales','Coupes'];
+    const head=`<h2>Tournois</h2><div class="row" style="margin:10px 0"><button class="btn alt" data-act="tyear" data-v="-1" ${t.y<=ys[0]?'disabled':''} aria-label="Année précédente">−</button><span class="num" style="font-size:34px">${t.y}</span><button class="btn alt" data-act="tyear" data-v="1" ${t.y>=ys.at(-1)?'disabled':''} aria-label="Année suivante">+</button></div>
+    <div class="chips" role="group" aria-label="Catégorie">${cs.map(c=>`<button aria-pressed="${t.c===c}" data-act="tcat" data-v="${c}">${CATN[c]||c}</button>`).join('')}</div>`;
+    const li=(k,n,sub,u,d,off)=>`<button class="li tl" ${off?'disabled':`data-act="open" data-v="${esc(k)}"`}><b>${esc(n)}</b><span class="dim">${esc(d)}</span><span class="dim">${esc(sub)}</span><span class="dim">${u?`<i class="dot ${u}"></i>${SURF[u]}`:''}</span></button>`;
+    if(t.c==='Coupes'){view.innerHTML=head+'<div style="margin-top:14px">'+li('c:davis:'+t.y,'Coupe Davis','Phase finale et qualifications','','Hommes')+li('c:bjk:'+t.y,'Billie Jean King Cup','Ex-Fed Cup : phase finale, qualifications, barrages','','Femmes')+'</div>';return}
+    if(t.c==='125'&&S.tour==='atp'){put(head+wait);const L=await chall(t.y);if(!ok())return;
+      view.innerHTML=head+'<div style="margin-top:14px">'+(L.map(x=>li('w:'+x.page,x.city,x.page?x.name:x.name+', tableau à venir',x.s,x.wk,!x.page)).join('')||'<p class="msg">Calendrier pas encore publié.</p>')+`</div><p class="dim">${wsrc(t.y+' ATP Challenger Tour')}</p>`;return}
+    const L=list(S.tour,t.y).filter(x=>x.cat===t.c||t.c==='125'&&x.cat==='?');
+    view.innerHTML=head+'<div style="margin-top:14px">'+(L.map(x=>li('e:'+x.id,x.city,x.name||catLabel(x.cat,S.tour),x.s,noon(x.start).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))).join('')||'<p class="msg">Rien dans cette catégorie pour le moment.</p>')+`</div>${t.y>2026?'<p class="dim">Catégories 2027 reprises de 2026 ; elles peuvent changer.</p>':''}${demo()?'<p class="dim">Dans l’aperçu, seuls Paris, Turin, Limoges et Quimper 2026 et les coupes 2026 s’ouvrent.</p>':''}`;
+  },
+  async duel(ok){
+    const k=space()+S.tour,d=S.duel[k]||={s:'hard'};
+    if(demo()&&!d.a){const P=cast(S.tour);d.a=P[0];d.b=P[1]}
+    if(!demo()&&!d.a)try{const P=await EV.ranks();d.a=P[0];d.b=P[1]}catch{}
+    const head=`<h2>Duel</h2><div class="court ${d.s}" style="margin:14px 0">${['a','b'].map(x=>`<button class="side" data-act="choose" data-for="${x}"><span class="nm">${nameOf(d[x],'Choisir')}</span><small>${esc(d[x]?.c||'')}</small><small><u>Changer</u></small></button>`).join('')}</div>`,
+    sf=`<div class="chips" role="group" aria-label="Surface">${['hard','clay','grass'].map(s=>`<button aria-pressed="${d.s===s}" data-act="surface" data-v="${s}">${SURF[s]}</button>`).join('')}</div>`;
+    put(head+(d.a&&d.b?wait:'<p class="msg">Choisis deux joueurs pour lancer le duel.</p>'));
+    if(!d.a||!d.b)return;
+    if(d.a.id===d.b.id){view.innerHTML=head+'<p class="msg">Choisis deux joueurs différents.</p>';return}
+    const[A,B,H]=await Promise.all([DATA.player(d.a.id),DATA.player(d.b.id),DATA.h2h(d.a.id,d.b.id)]);if(!ok())return;
+    const lite=A.lite,p=lite?(A.rank||B.rank?byRank(A.rank,B.rank):null):A.elo&&B.elo?win(A,B,d.s):null,rec=X=>{const x=X.by.find(y=>y.s===d.s);return x?`${x.w}-${x.l}`:'–'},n=v=>v==null?'–':Number(v).toLocaleString('fr-FR');
+    const form=X=>`<span class="wl">${X.recent.slice(0,5).map(m=>`<i class="${m.w===X.id?'w':''}">${m.w===X.id?'V':'D'}</i>`).join('')||'–'}</span>`;
+    const T=R=>R.map(r=>`<div class="vs"><span class="num">${esc(r[1])}</span><span>${r[0]}</span><span class="num">${esc(r[2])}</span></div>`).join('');
+    view.innerHTML=head+(lite?'':sf)+(p==null?'':`<div class="pc num big"><span>${pct(p)} %</span><span>${100-pct(p)} %</span></div><div class="elo" style="height:14px;background:var(--${d.s==='hard'?'ball':'line'})"><i style="width:${pct(p)}%"></i></div><p class="dim">${lite?'Chances estimées d’après le classement seul, toutes surfaces confondues.':`Chances sur ${SURF[d.s].toLowerCase()}, d’après la moyenne de l’Elo général et de l’Elo sur la surface.`} Une estimation, pas une certitude.</p>`)+
+    (lite?T([['Classement',A.rank??'–',B.rank??'–'],['Points',n(A.pts),n(B.pts)],['Âge',A.age??'–',B.age??'–']])+needAces:
+    T([['Face-à-face',H.wins[0],H.wins[1]],['Classement',A.rank??'–',B.rank??'–'],['Elo surface',A.surf[d.s]??'–',B.surf[d.s]??'–'],['Bilan surface',rec(A),rec(B)],['Titres',A.titles??'–',B.titles??'–']])+
+    `<div class="vs"><span>${form(A)}</span><span>Forme</span><span>${form(B)}</span></div><p class="dim">Forme : le match le plus récent à gauche.</p><h3>Leurs rencontres</h3>${H.M.length?lines(H.M.slice(0,8)):'<p class="dim">Ils ne se sont jamais affrontés.</p>'}`);
+  },
+  async joueur(ok){
+    const k=space()+S.tour,F=S.favs[k]||=[];
+    if(demo()&&!F.length&&!S.cur[k])F.push({id:'d'+S.tour+(S.tour==='atp'?1:0),name:S.tour==='atp'?'Théo Marchal':'Camille Rouvier'});
+    if(!F.some(f=>f.id===S.cur[k]))S.cur[k]=F[0]?.id;
+    const id=S.cur[k],head=`<h2>Mon joueur</h2><div class="chips" style="margin:14px 0">${F.map(f=>`<button aria-pressed="${f.id===id}" data-act="fav" data-v="${esc(f.id)}">${esc(last(f.name))}</button>`).join('')}<button data-act="choose" data-for="fav">Ajouter</button></div>`;
+    put(head+(id?wait:'<p class="msg">Ajoute ton joueur favori pour suivre son classement, sa forme et son prochain match.</p>'));if(!id)return;
+    const[P,h,ms]=await Promise.all([DATA.player(id),DATA.history(id).catch(()=>[]),DATA.days().catch(()=>[])]);if(!ok())return;
+    const me=ms.filter(m=>m.p.some(p=>p.id===id)).sort((a,b)=>a.start<b.start?-1:1),nx=me.find(m=>m.status!=='final');MS=ms;
+    const rec=P.recent.length?P.recent:me.filter(m=>m.status==='final'&&m.w).reverse(),mv=P.lite&&P.prev?P.prev-P.rank:0,fact=(a,b)=>`<div><span class="num">${a}</span><span class="dim">${b}</span></div>`;
+    view.innerHTML=head+`<h2>${esc(P.name||F.find(f=>f.id===id)?.name)}</h2><p class="dim">${esc(P.c)}</p><div class="facts">${fact(P.rank?'n° '+esc(P.rank):'–',P.rank?'au classement':'hors du top 150')}${fact(P.pts?Number(P.pts).toLocaleString('fr-FR'):'–','points')}${P.lite?fact(P.prev?(mv>0?'+':'')+mv:'–','places sur une semaine')+fact(esc(P.age??'–'),'ans'):fact(esc(P.elo??'–'),'note Elo')+fact(esc(P.w??'–')+'-'+esc(P.l??'–'),'victoires-défaites')+fact(esc(P.titles??'–'),'titres'+(P.gs?', dont '+esc(P.gs)+' en Grand Chelem':''))}</div>
+    <h3>${nx?.status==='live'?'En ce moment':'Prochain match'}</h3>${nx?`<p>${new Date(nx.start).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</p>`+card(nx):'<p class="dim">Rien de programmé dans les prochains jours.</p>'}
+    ${h.length>1?'<h3>Son classement</h3><svg class="ch" id="ch" role="img" aria-label="Courbe du classement"></svg>':''}
+    ${P.by.length?'<h3>Victoires par surface</h3>'+P.by.filter(x=>x.w+x.l&&SURF[x.s]).map(x=>`<div class="bar"><span>${x.s==='clay'?'Terre':SURF[x.s]}</span><span class="t" style="--c:var(--${x.s})"><i style="width:${pct(x.w/(x.w+x.l))}%"></i></span><b>${pct(x.w/(x.w+x.l))} %</b></div>`).join(''):''}
+    <h3>Derniers matchs</h3>${lines(rec.slice(0,8),id)||'<p class="dim">Aucun match dans les derniers jours.</p>'}${P.lite?needAces:''}<button class="link" data-act="unfav" data-v="${esc(id)}">Retirer de mes joueurs</button>`;
+    chart(h);
+  },
+  async archives(ok){
+    const s=S.past.open;if(s){put(wait);const T=await loadPast(s);if(ok())drawPast(T);return}
+    const now=new Date().getFullYear(),y=S.past.year||now-1,done=k=>{const g=S.past[k];return g?.done?`${g.pts}/${g.max} pts`:g?'En cours':'À jouer'};
+    const li=(k,n,s,u)=>`<button class="li" data-act="past" data-v="${esc(k)}"><b>${esc(n)}</b><b>${done(k)}</b><span class="dim">${esc(s)}</span><span class="dim">${SURF[u]||''}</span></button>`;
+    view.innerHTML=`<h2>Machine à remonter le temps</h2><p>Rejoue la fin d’un Grand Chelem et devine les vainqueurs, tour après tour. La finale compte plus que les quarts.</p><h3>Pour commencer</h3>${Object.entries(OLD).map(([k,o])=>li(k,o.n,o.who,o.s)).join('')}`+
+    (demo()?'<p class="dim">Vrais résultats. Tous les Grands Chelems depuis 2007 s’ouvrent ici sur ta page GitHub.</p>':`<h3>Tous les Grands Chelems</h3><div class="row"><button class="btn alt" data-act="year" data-v="-1" ${y<=2007?'disabled':''} aria-label="Année précédente">−</button><span class="num" style="font-size:34px">${y}</span><button class="btn alt" data-act="year" data-v="1" ${y>=now?'disabled':''} aria-label="Année suivante">+</button></div>${[['154','Open d’Australie','hard'],['172','Roland-Garros','clay'],['188','Wimbledon','grass'],['189','US Open','hard']].map(([i,n,u])=>li('gc:'+S.tour+':'+i+'-'+y,n+' '+y,S.tour==='atp'?'Messieurs':'Dames',u)).join('')}`);
+  }
+};
+function chart(h){
+  const el=$('#ch');if(!el)return;const W=el.clientWidth,H=190,r=h.map(x=>x.r),a=Math.min(...r),b=Math.max(...r,a+3),X=i=>34+i*(W-46)/(h.length-1),Y=v=>18+(v-a)*(H-46)/(b-a);
+  const txt=(x,y,t,an)=>`<text x="${x}" y="${y}" text-anchor="${an}" fill="var(--dim)" font-size="13">${esc(t)}</text>`,f=d=>/^\d{4}-\d\d-\d\d/.test(d)?new Date(d.slice(0,10)+'T12:00').toLocaleDateString('fr-FR',{month:'short',year:'numeric'}):d;
+  el.innerHTML=[a,b].map(v=>`<path d="M34 ${Y(v)}H${W-8}" stroke="var(--line)"/>`+txt(28,Y(v)+4,v,'end')).join('')+`<polyline points="${h.map((x,i)=>X(i)+','+Y(x.r)).join(' ')}" fill="none" stroke="var(--hard)" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(h.length-1)}" cy="${Y(r.at(-1))}" r="7" fill="var(--ball)" stroke="var(--ink)" stroke-width="2"/>`+txt(34,H-4,f(h[0].d),'start')+txt(W-8,H-4,f(h.at(-1).d),'end');
+}
+
+
+
+/* ---------- archives ---------- */
+const OLD={ // [vainqueur, battu, score de la finale]
+ w08:{n:'Wimbledon 2008',who:'Messieurs',s:'grass',r:[[['Roger Federer','Mario Ancic'],['Marat Safin','Feliciano López'],['Rainer Schüttler','Arnaud Clément'],['Rafael Nadal','Andy Murray']],[['Roger Federer','Marat Safin'],['Rafael Nadal','Rainer Schüttler']],[['Rafael Nadal','Roger Federer','6-4 6-4 6-7(5) 6-7(8) 9-7']]]},
+ rg09:{n:'Roland-Garros 2009',who:'Messieurs',s:'clay',r:[[['Robin Söderling','Nikolay Davydenko'],['Fernando González','Andy Murray'],['Juan Martín del Potro','Tommy Robredo'],['Roger Federer','Gaël Monfils']],[['Robin Söderling','Fernando González'],['Roger Federer','Juan Martín del Potro']],[['Roger Federer','Robin Söderling','6-1 7-6(1) 6-4']]]},
+ w13:{n:'Wimbledon 2013',who:'Dames',s:'grass',r:[[['Marion Bartoli','Sloane Stephens'],['Kirsten Flipkens','Petra Kvitová'],['Sabine Lisicki','Kaia Kanepi'],['Agnieszka Radwańska','Li Na']],[['Marion Bartoli','Kirsten Flipkens'],['Sabine Lisicki','Agnieszka Radwańska']],[['Marion Bartoli','Sabine Lisicki','6-1 6-4']]]},
+ ao17:{n:'Open d’Australie 2017',who:'Messieurs',s:'hard',r:[[['Stan Wawrinka','Jo-Wilfried Tsonga'],['Roger Federer','Mischa Zverev'],['Rafael Nadal','Milos Raonic'],['Grigor Dimitrov','David Goffin']],[['Roger Federer','Stan Wawrinka'],['Rafael Nadal','Grigor Dimitrov']],[['Roger Federer','Rafael Nadal','6-4 3-6 6-1 3-6 6-3']]]},
+ us21:{n:'US Open 2021',who:'Dames',s:'hard',r:[[['Emma Raducanu','Belinda Bencic'],['Maria Sakkari','Karolína Plíšková'],['Leylah Fernandez','Elina Svitolina'],['Aryna Sabalenka','Barbora Krejčíková']],[['Emma Raducanu','Maria Sakkari'],['Leylah Fernandez','Aryna Sabalenka']],[['Emma Raducanu','Leylah Fernandez','6-4 6-3']]]}
+};
+
+const mix=m=>rnd(m.id+'x')<.5?{...m,p:[m.p[1],m.p[0]]}:m;
+async function loadPast(k){
+  if(OLD[k]){const o=OLD[k];return{k,n:o.n,R:o.r.map((r,i)=>r.map((m,j)=>mix({id:k+i+j,surface:o.s,p:[{id:m[0],name:m[0]},{id:m[1],name:m[1]}],w:m[0],score:m[2]||''})))}}
+  const[,tour,id]=k.split(':'),T=await EV.one(id,tour,3600),R=build(T.M.filter(m=>m.slug===(tour==='atp'?'mens-singles':'womens-singles'))).slice(-4);
+  if(R.length<4||R.at(-1).length!==1||!R.flat().every(m=>m?.w&&m.p.every(p=>p.id)))throw Error('Ce Grand Chelem n’est pas terminé, n’a pas eu lieu ou est incomplet dans la base.');
+  return{k,n:info(id,tour).city+' '+id.split('-')[1],R:R.map(r=>r.map(mix))};
+}
+let PT=null;
+const stage=n=>n>4?'Huitièmes de finale':n>2?'Quarts de finale':n>1?'Demi-finales':'Finale';
+function drawPast(T){
+  PT=T;const g=S.past[T.k]||={r:0,pk:{},show:false,pts:0,max:T.R.reduce((a,r,i)=>a+r.length*2**i,0)},R=T.R[g.r],full=R.every(m=>g.pk[m.id]);
+  view.innerHTML=`<button class="link" data-act="pastlist">Tous les tableaux</button><h2>${esc(T.n)}</h2><div class="row sp" style="margin:6px 0 16px"><b>${stage(R.length)}, ${2**g.r} pt${g.r?'s':''} par bon choix</b><b>${g.pts} pts</b></div>
+  ${R.map(m=>`<div class="match">${court(m,g.pk[m.id],{act:'pastpick',lock:g.show,w:g.show?m.w:null})}${g.show?`<div class="row sp" style="margin-top:6px"><span><b>${esc(last(m.w&&m.p.find(p=>p.id===m.w).name))}</b> ${esc(m.score)}</span><span class="${g.pk[m.id]===m.w?'ok':'ko'}">${g.pk[m.id]===m.w?'Bien vu':'Raté'}</span></div>`:''}</div>`).join('')}
+  ${g.done?`<div class="msg"><p class="num" style="font-size:34px">${g.pts} points sur ${g.max}</p><p>${g.pts===g.max?'Sans-faute.':g.pts>=g.max/2?'Belle mémoire.':'Le tennis reste imprévisible, même après coup.'}</p><button class="btn" data-act="pastagain">Rejouer ce tableau</button></div>`:`<button class="btn" data-act="${g.show?'pastnext':'pastshow'}" ${full?'':'disabled'}>${g.show?'Tour suivant':full?'Voir les résultats':'Choisis tous les vainqueurs'}</button>`}`;
+}
+
+
+
+/* ---------- fenêtres ---------- */
+let RK=[],goal='';
+const plist=L=>L.slice(0,150).map(p=>`<button class="li" data-act="chosen" data-v="${esc(p.id)}"><b>${esc(p.name)}</b><span class="dim">${esc(p.c)}${p.rank?', n° '+esc(p.rank):''}</span></button>`).join('')||'<p class="dim">Personne à ce nom dans la liste.</p>';
+const bare=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fold=()=>{const q=bare($('#q').value);$('#ql').innerHTML=plist(RK.filter(p=>bare(p.name).includes(q)))};
+async function choose(f){
+  goal=f;dlg.innerHTML=`<div class="row sp"><h2>Choisir</h2><button class="link" data-act="close">Fermer</button></div><label for="q">Nom</label><input id="q" autocomplete="off">${aces()?'<button class="link" data-act="seek">Chercher hors du top 150</button>':''}<div id="ql">${wait}</div>`;dlg.showModal();
+  try{RK=await DATA.ranking();fold();$('#q').oninput=fold}catch(e){$('#ql').innerHTML=`<p class="ko">${esc(e.message)}</p>`}
+}
+function detail(m){
+  const c=m.wk?'':m.ns?'':SURF[m.surface];
+  dlg.innerHTML=`<div class="row sp"><h2>${esc(m.t?ROUND(m.round):'Rencontre')}</h2><button class="link" data-act="close">Fermer</button></div>
+  <div class="lvb" style="margin:10px 0">${plate(m,1)}</div>${m.wk?'':`<p>${when(m)}${m.court?', '+esc(m.court):''}</p><p class="dim">${esc(m.t)}${c?', '+c.toLowerCase():''}<br>${new Date(m.start).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${m.tv===false?'':' à '+hour(m.start)}</p>`}
+  ${!demo()&&!m.dbl&&!m.wk&&!m.ext&&m.p[0].id&&m.p[1].id?`<button class="btn" data-act="toduel" data-m="${esc(m.id)}">Voir le duel</button>`:''}`;dlg.showModal();
+}
+function settings(){
+  const bk={...S};delete bk.ltk;delete bk.lt;
+  dlg.innerHTML=`<div class="row sp"><h2>Réglages</h2><button class="link" data-act="close">Fermer</button></div>
+  <p>${demo()?'Tu es dans l’aperçu, sans accès à internet. Sur ta page GitHub, résultats, direct et tableaux arrivent sans clé.':'Résultats, direct, classements et tableaux ATP et WTA arrivent sans clé, par ESPN.'}</p>
+  <h3>Challengers 125 et coupes en direct</h3><p class="dim">Facultatif. Crée une clé gratuite sur <a href="https://livetennisapi.com/subscribe/free" target="_blank" rel="noopener">livetennisapi.com</a> et colle-la ici. Elle reste sur ce téléphone.${S.lt.n?` Demandes aujourd’hui : ${S.lt.n} sur 100.`:''}</p>
+  <label for="ltk">Clé Live Tennis API</label><input id="ltk" type="password" autocomplete="off" value="${esc(S.ltk)}"><div class="row" style="margin-top:8px"><button class="btn" data-act="ltsave">Enregistrer</button></div><p id="lm" role="status"></p>
+  <h3>Elo et face-à-face</h3><p class="dim">Facultatif. Le relais AcesAPI enrichit Duel et Mon joueur, et remplace l’avis du classement par l’Elo.${aces()&&credits!==null?' Crédits restants : '+esc(credits)+'.':''} Ne mets jamais ta clé AcesAPI ici : elle reste dans le relais.</p>
+  <label for="relay">Adresse du relais</label><input id="relay" type="url" inputmode="url" placeholder="https://…workers.dev" value="${esc(S.relay)}"><div class="row" style="margin-top:8px"><button class="btn" data-act="connect">Connecter</button>${S.relay?'<button class="btn alt" data-act="unrelay">Retirer</button>':''}</div><p id="cm" role="status"></p>
+  <h3>Comment on marque</h3><p>10 divisé par la chance donnée par l’avis : un favori à 80 % rapporte 13 points, un outsider à 25 % en rapporte 40. Le score exact en sets ajoute 10. Un abandon compte pour le vainqueur, un forfait annule le prono.</p>
+  <h3>Sauvegarde</h3><p class="dim">Tes pronos restent sur ce téléphone. Copie ce texte pour les garder ailleurs, ou colle une ancienne sauvegarde.</p><label for="bk">Texte de sauvegarde</label><textarea id="bk" rows="3">${esc(JSON.stringify(bk))}</textarea><div class="row" style="margin-top:8px"><button class="btn alt" data-act="copy">Copier</button><button class="btn alt" data-act="restore">Restaurer</button></div><p id="bm" role="status"></p>`;
+  dlg.showModal();
+}
+async function connect(){
+  const u=$('#relay').value.trim().replace(/\/+$/,''),c=$('#cm');if(demo()){c.textContent='À faire depuis ta page GitHub : l’aperçu n’a pas accès à internet.';return}
+  if(!/^https:\/\/\S+$/.test(u)){c.textContent='L’adresse doit commencer par https://';return}
+  c.textContent='Essai en cours…';const old=S.relay;S.relay=u;
+  try{await api('get_rankings',{limit:100},0);save();dlg.close();go()}catch(e){S.relay=old;c.textContent=e.message}
+}
+
+/* ---------- navigation et gestes ---------- */
+const here=()=>{const h=location.hash.slice(1);return SCREENS[h]?h:'pronos'};
+let shown='',pending=null;
+async function go(){
+  const v=here(),n=++run;quiet=false;if(shown!==v){scrollTo(0,0);shown=v}
+  document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.querySelectorAll('#tour button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.tour));
+  $('#mode').textContent=demo()?'Aperçu':'';
+  await show(v,n);save();
+}
+async function show(v,n){try{await SCREENS[v](()=>n===run)}catch(e){if(n===run&&!quiet)view.innerHTML=(v==='archives'&&S.past.open?'<button class="link" data-act="pastlist">Tous les tableaux</button>':v==='tournois'&&S.tn.open?'<button class="link" data-act="tlist">Tous les tournois</button>':'')+fail(e)}}
+// direct : on relit la source toutes les 45 s tant qu'un match se joue à l'écran
+setInterval(async()=>{
+  const v=here();if(document.hidden||dlg.open||demo()||!['pronos','resultats','tournois'].includes(v)||(v==='tournois'&&!S.tn.open))return;
+  const L=v==='pronos'?MS:LIVE,soon=m=>m.status==='live'||(m.status==='scheduled'&&m.tv!==false&&Math.abs(Date.now()-new Date(m.start))<3*36e5);
+  if(!L.some(soon))return;const n=++run;quiet=true;await show(v,n);if(n===run)quiet=false;
+},45000);
+const redraw=()=>here()==='pronos'?drawDays():go();
+const top0=()=>scrollTo(0,0);
+const ACT={
+  tour(b){S.tour=b.dataset.v;if(String(S.tn.open).startsWith('e:'))S.tn.open=null;go()},retry(){boot()},settings(){if(dlg.open)dlg.close();settings()},connect,close(){dlg.close()},
+  day(b){day=b.dataset.v;drawDays()},
+  pick(b){const m=MS.find(x=>x.id===b.dataset.m),i=+b.dataset.p;if(!m||closed(m)){redraw();return}
+    const w=m.p[i].id;if(S.picks[m.id]?.w===w)delete S.picks[m.id];else S.picks[m.id]={w,lost:null,prob:m.prob==null?null:i?1-m.prob:m.prob,fav:m.prob==null?null:m.p[m.prob>=.5?0:1].id,start:m.start,tid:m.tid,tour:S.tour,sp:space()};save();redraw()},
+  sets(b){const m=MS.find(x=>x.id===b.dataset.m),k=S.picks[b.dataset.m],l=+b.dataset.l;if(k&&m&&!closed(m))k.lost=k.lost===l?null:l;save();redraw()},
+  toduel(b){const m=[...MS,...LIVE].find(x=>x.id===b.dataset.m);if(dlg.open)dlg.close();S.duel[space()+S.tour]={a:m.p[0],b:m.p[1],s:m.surface==='carpet'?'hard':m.surface};save();location.hash='duel'},
+  detail(b){const m=LIVE.find(x=>x.id===b.dataset.m);if(m)detail(m)},
+  rday(b){rday=iso(plus(+b.dataset.v,noon(rday)));go()},jump(b){rday=iso(plus(2,noon(b.dataset.v)));go()},filt(b){filt=b.dataset.v;go()},
+  open(b){S.tn.open=b.dataset.v;TB=null;top0();if(here()==='tournois')go();else location.hash='tournois'},tlist(){S.tn.open=null;TB=null;go();top0()},
+  tyear(b){S.tn.y+=+b.dataset.v;go()},tcat(b){S.tn.c=b.dataset.v;go()},
+  tround(b){TB.r=S.tn.r=+b.dataset.v;drawTable()},tgroup(b){TB.g=+b.dataset.v;TB.r=S.tn.r=openRound(TB.groups[TB.g].rounds);drawTable()},
+  surface(b){S.duel[space()+S.tour].s=b.dataset.v;go()},
+  choose(b){choose(b.dataset.for)},
+  async seek(){const q=$('#q').value.trim();if(q.length<2)return;$('#ql').innerHTML=wait;try{RK=await DATA.search(q);$('#ql').innerHTML=plist(RK)}catch(e){$('#ql').innerHTML=`<p class="ko">${esc(e.message)}</p>`}},
+  chosen(b){const p=RK.find(x=>x.id===b.dataset.v),k=space()+S.tour,o={id:p.id,name:p.name,c:p.c};if(goal==='fav'){const F=S.favs[k]||=[];if(!F.some(f=>f.id===p.id))F.push(o);S.cur[k]=p.id}else S.duel[k][goal]=o;dlg.close();go()},
+  fav(b){S.cur[space()+S.tour]=b.dataset.v;go()},
+  unfav(b){const k=space()+S.tour;S.favs[k]=S.favs[k].filter(f=>f.id!==b.dataset.v);S.cur[k]=S.favs[k][0]?.id||'aucun';go()},
+  year(b){S.past.year=(S.past.year||new Date().getFullYear()-1)+ +b.dataset.v;go()},
+  past(b){S.past.open=b.dataset.v;top0();go()},pastlist(){S.past.open=null;go()},
+  pastpick(b){const g=S.past[PT.k],m=PT.R[g.r].find(x=>x.id===b.dataset.m);g.pk[m.id]=m.p[+b.dataset.p].id;save();drawPast(PT)},
+  pastshow(){const g=S.past[PT.k],R=PT.R[g.r];g.pts+=R.filter(m=>g.pk[m.id]===m.w).length*2**g.r;g.show=true;if(g.r===PT.R.length-1)g.done=true;save();drawPast(PT);top0()},
+  pastnext(){const g=S.past[PT.k];g.r++;g.show=false;save();drawPast(PT);top0()},
+  pastagain(){delete S.past[PT.k];drawPast(PT);save();top0()},
+  unrelay(){S.relay='';save();dlg.close();go()},
+  async ltsave(){const c=$('#lm'),v=$('#ltk').value.trim();if(!v){S.ltk='';save();c.textContent='Clé retirée.';return}if(demo()){c.textContent='À faire depuis ta page GitHub : l’aperçu n’a pas accès à internet.';return}const old=S.ltk;S.ltk=v;delete mem[LT+'live'];c.textContent='Essai en cours…';try{await lt('live',0);save();c.textContent='Clé acceptée.'}catch(e){S.ltk=old;save();c.textContent=e.message}},
+  async copy(){const t=$('#bk');try{await navigator.clipboard.writeText(t.value);$('#bm').textContent='Copié.'}catch{t.select();$('#bm').textContent='Texte sélectionné : choisis Copier.'}},
+  restore(){try{const o=JSON.parse($('#bk').value);if(!o||typeof o.picks!=='object'||typeof o.favs!=='object')throw 0;S=Object.assign(S,o);save();dlg.close();go()}catch{$('#bm').textContent='Ce texte n’est pas une sauvegarde valable.'}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)ACT[b.dataset.act](b)});
+document.addEventListener('change',e=>{if(e.target.id==='rdate'&&e.target.value){rday=e.target.value;go()}});
+dlg.addEventListener('close',()=>{if(here()==='resultats'&&S.ltk&&!mem[LT+'upcoming'])go()});
+addEventListener('hashchange',go);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['pronos','resultats'].includes(here())&&!dlg.open)go()});
+async function boot(){
+  view.innerHTML=wait;
+  if(!SNAP)try{await EV.ranks()}catch{try{const r=await fetch('apercu.json');if(r.ok)SNAP=await r.json()}catch{}}
+  go();
+}
+boot();
+}
+</script></body></html>
