@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Balle de match</title>
-<meta name="claude:search" content="Application de tennis en français : pronostics, scores en direct, passés et à venir, tableaux des Grands Chelems, ATP et WTA 1000, 500, 250, Challenger 125, Coupe Davis et Billie Jean King Cup. On touche un côté du court pour choisir un vainqueur, on compare deux joueurs, on suit son favori et on rejoue les Grands Chelems passés. Cartes en forme de courts bleus, ocre et verts.">
+<meta name="claude:search" content="Application de tennis en français : pronostics, scores en direct du circuit principal, des Challengers et de l’ITF, passés et à venir, tableaux des Grands Chelems, ATP et WTA 1000, 500, 250, Challenger 125, Coupe Davis et Billie Jean King Cup. On touche un côté du court pour choisir un vainqueur, on compare deux joueurs, on suit son favori et on rejoue les Grands Chelems passés. Cartes en forme de courts bleus, ocre et verts.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Balle de match">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -53,12 +53,13 @@ main{padding-block:20px calc(110px + env(safe-area-inset-bottom))}
 .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:16px 0}.facts .num{font-size:34px;display:block}
 svg.ch{width:100%;height:190px;display:block}
 .msg{background:var(--soft);padding:16px;border-radius:6px;margin:14px 0}
-nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom);z-index:5}nav div{display:grid;grid-template-columns:repeat(6,1fr);max-width:760px;margin:auto}nav a{color:var(--dim);text-decoration:none;text-align:center;font-size:13px;font-weight:600;padding:9px 0 8px;letter-spacing:-.01em;min-height:56px}nav svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}nav [aria-current]{color:var(--ink);box-shadow:inset 0 4px var(--ball)}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom);z-index:5}nav div{display:grid;grid-template-columns:repeat(7,1fr);max-width:760px;margin:auto}nav a{color:var(--dim);text-decoration:none;text-align:center;font-size:clamp(10.5px,3.2vw,13px);font-weight:600;padding:9px 0 8px;letter-spacing:-.01em;min-height:56px}nav svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}nav [aria-current]{color:var(--ink);box-shadow:inset 0 4px var(--ball)}
 dialog{border:0;border-radius:8px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:86dvh;padding:18px;overflow:auto}dialog::backdrop{background:#0a1220b3}
 input,textarea{width:100%;min-height:46px;font-size:16px;padding:10px;border:1.5px solid var(--dim);border-radius:6px;background:var(--bg)}label{display:block;font-weight:600;margin:14px 0 4px}
 .mr{display:grid;grid-template-columns:5.6em 1fr;gap:8px;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}.mr .tm{font-size:13px;color:var(--dim);line-height:1.35}
 .pl{display:flex;justify-content:space-between;gap:6px;line-height:1.45}.pl .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl small{color:var(--dim);font-size:13px}.pl.win .n{font-weight:600}.pl.lose .n{color:var(--dim)}
 .st{display:flex;flex:none;font-variant-numeric:tabular-nums}.st i{font-style:normal;width:1.25em;text-align:center;color:var(--dim)}.st i.g{color:var(--ink);font-weight:600}.st sup{font-size:.62em;line-height:0}.st b{background:var(--ball);color:#12203a;min-width:1.7em;text-align:center;margin-right:4px;border-radius:3px}
+.sv{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ball);border:1.5px solid var(--ink);margin-left:6px}
 .lv{color:var(--ko)}.lvb{background:var(--soft);padding:10px 12px;border-radius:6px;margin-bottom:4px}
 .th{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:46px;border:0;border-radius:4px;padding:6px 12px;background:var(--ink);color:var(--bg);text-align:left}.th.hard,.th.clay,.th.grass{color:#fff}.th.hard{background:var(--hard)}.th.clay{background:var(--clay)}.th.grass{background:var(--grass)}.th span{font-size:14px;text-align:right}.th[disabled]{cursor:default}.tg{margin:18px 0 24px}.tg .mr:first-of-type{border-top:0}
 .dn{flex-wrap:nowrap;margin-bottom:12px}.dn .btn{font-size:24px;line-height:1}.dl{position:relative;margin:0;text-align:center;flex:1}.dl .num{font-size:28px}.dl input{position:absolute;inset:0;opacity:0;min-height:0}.dl:focus-within{outline:3px solid var(--ball)}
@@ -71,6 +72,7 @@ a{color:inherit}
 <main class="wrap" id="view" aria-live="polite"></main>
 <nav aria-label="Rubriques"><div id="nav">
 <a href="#pronos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 6c4 3 4 9 0 12M19 6c-4 3-4 9 0 12"/></svg>Pronos</a>
+<a href="#direct"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.5 4.5a10.6 10.6 0 0 0 0 15M19.5 4.5a10.6 10.6 0 0 1 0 15"/></svg>Direct</a>
 <a href="#resultats"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 12h18M15 5v14"/></svg>Scores</a>
 <a href="#tournois"><svg viewBox="0 0 24 24"><path d="M3 5h6v5h6M3 15h6v-5M15 10h6M3 20h6"/></svg>Tournois</a>
 <a href="#duel"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM12 3v18M7 5v14M17 5v14"/></svg>Duel</a>
@@ -180,20 +182,38 @@ async function odds(ms){
   return ms;
 }
 
-/* ---------- Challengers 125 et coupes en direct (clé gratuite livetennisapi.com) ---------- */
-const LT='https://api.livetennisapi.com/api/public/v1/matches?tier=challenger_125,davis_cup,bjk_cup&limit=200&status=';
-async function lt(status,ttl){
-  const url=LT+status,c=mem[url];if(c&&Date.now()-c.t<ttl*1e3)return c.d;
-  const t=iso(new Date());if(S.lt.d!==t)S.lt={d:t,n:0};
-  if(S.lt.n>=90){if(c)return c.d;throw Error('Quota gratuit du jour presque épuisé pour les 125 et les coupes. Reprise demain.')}
-  S.lt.n++;save();
-  let r;try{r=await fetch(url,{headers:{'X-API-Key':S.ltk}})}catch{throw Error('Live Tennis API ne répond pas.')}
-  if(!r.ok)throw Error({401:'Clé Live Tennis API refusée : vérifie-la dans Réglages.',429:'Quota Live Tennis API atteint. Réessaie plus tard.'}[r.status]||'Live Tennis API a répondu par une erreur ('+r.status+').');
-  const d=((await r.json()).data||[]).filter(m=>m.gender!==(S.tour==='atp'?'women':'men')||/cup/.test(m.tier)).map(m=>{const g=m.score?.games||[],pts=m.score?.points||[];
-    return{id:'lt'+m.id,tid:'lt'+m.tournament_id+m.tier,t:m.tournament,tn:m.tournament,cat:{challenger_125:'125',davis_cup:'Coupe Davis',bjk_cup:'BJK Cup'}[m.tier],surface:surf(m.surface),start:m.scheduled_time,tv:!!m.scheduled_time,round:m.is_qualifying?'Qualifs':{F:'Final',SF:'Semifinal',QF:'Quarterfinal',R16:'Round of 16',R32:'Round 1',RR:'Group Stage'}[/cup/.test(m.tier)?'':m.round_code]||(/cup/.test(m.tier)?'Rencontre':''),rid:0,ext:1,dbl:m.is_doubles,
-      p:['p1','p2'].map((k,i)=>{const x=m.players?.[k]||{};return{id:String(x.id??k),name:x.name||'À déterminer',s:m.is_doubles?x.name:brief(x.name||''),c:(x.country||'').toUpperCase(),sets:(g[i]||[]).map(v=>[v]),pt:pts[i]}}),w:null,status:m.status==='live'?'live':'scheduled',det:'',score:'',court:m.court||''}});
-  mem[url]={t:Date.now(),d};return d;
+/* ---------- Live Tennis API : direct de tout le circuit (clé gratuite livetennisapi.com) ---------- */
+const LT='https://api.livetennisapi.com/api/public/v1/matches?limit=200&status=',LTMAX=90,LTK='bdm:lt:';
+const CUPS={davis_cup:'Coupe Davis',bjk_cup:'BJK Cup',united_cup:'United Cup',laver_cup:'Laver Cup',olympics:'Jeux olympiques'};
+const tierName=(t,tour)=>CUPS[t]||(t==='grand_slam'?'Grand Chelem':/^itf_/.test(t)?t.slice(4).toUpperCase():/^(atp|wta)_\d/.test(t)?t.toUpperCase().replace('_',' '):/^challenger_/.test(t)?'Challenger '+t.slice(11):/finals/.test(t)?'Finales':{atp:'ATP',wta:'WTA',challenger:'Challenger',itf:'ITF'}[tour]||'');
+const bucket=m=>CUPS[m.tier]?'cup':['juniors','utr','exhibition'].includes(m.tier)?'':['atp','wta'].includes(m.tour)?'main':['challenger','itf'].includes(m.tour)?m.tour:'';
+const ltUsed=()=>{const t=new Date().toISOString().slice(0,10);if(S.lt.d!==t)S.lt={d:t,n:0};return S.lt.n};
+const ltmem=k=>{if(!mem[LTK+k])try{const c=JSON.parse(localStorage.getItem(LTK+k));if(c?.d)mem[LTK+k]=c}catch{}return mem[LTK+k]};
+function ltnorm(m){
+  const g=m.score?.games||[],pts=m.score?.points||[],b=bucket(m),cup=b==='cup',start=m.scheduled_time||m.live_at;
+  return{id:'lt'+m.id,tid:'lt'+m.tournament+m.tier+m.gender,t:m.tournament,tn:m.tournament,cat:{challenger_125:'125',davis_cup:'Coupe Davis',bjk_cup:'BJK Cup'}[m.tier]||'?',b,tier:m.tier,g:m.gender,lab:tierName(m.tier||'',m.tour),surface:surf(m.surface),ns:!m.surface,start:start||new Date().toISOString(),tv:!!start,
+    round:m.is_qualifying?'Qualifs':{F:'Final',SF:'Semifinal',QF:'Quarterfinal',R16:'Round of 16',RR:'Group Stage',R32:m.tier==='challenger_125'?'Round 1':'16e de finale',R64:'32e de finale',R128:'64e de finale'}[cup?'':m.round_code]||(cup?'Rencontre':''),rid:0,ext:1,dbl:!!m.is_doubles,stop:m.event_status==='Interrupted',
+    p:['p1','p2'].map((k,i)=>{const x=m.players?.[k]||{};return{id:String(x.id??k),name:x.name||'À déterminer',s:m.is_doubles?x.name:brief(x.name||''),c:(x.country||'').toUpperCase(),sets:(g[i]||[]).map(v=>[v]),pt:pts[i],sv:m.score?.server===i+1}}),w:null,status:m.status==='live'?'live':'scheduled',det:'',score:'',court:m.court||''};
 }
+async function ltall(status,ttl){ // un seul appel sert à tous les écrans, hommes et femmes
+  const c=ltmem(status);if(c&&Date.now()-c.t<ttl*1e3)return c;
+  const q=status==='upcoming'?'&tier=challenger_125,davis_cup,bjk_cup':'',raw=[];
+  for(let o=0;o<600;o+=200){
+    if(ltUsed()>=LTMAX){if(c)return c;throw Error('Quota gratuit du jour presque épuisé pour Live Tennis API. Reprise demain.')}
+    S.lt.n++;save();
+    let r;try{r=await fetch(LT+status+q+(o?'&offset='+o:''),{headers:{'X-API-Key':S.ltk}})}catch{throw Error('Live Tennis API ne répond pas.')}
+    if(!r.ok)throw Error({401:'Clé Live Tennis API refusée : vérifie-la dans Réglages.',429:'Quota Live Tennis API atteint. Réessaie plus tard.'}[r.status]||'Live Tennis API a répondu par une erreur ('+r.status+').');
+    const j=await r.json();raw.push(...(j.data||[]));if(!j.meta?.has_more)break;
+  }
+  const e=mem[LTK+status]={t:Date.now(),d:raw.filter(m=>bucket(m)).map(ltnorm)};
+  try{localStorage.setItem(LTK+status,JSON.stringify(e))}catch{}
+  return e;
+}
+const sexe=m=>m.g!==(S.tour==='atp'?'women':'men');
+const lt=async(status,ttl)=>(await ltall(status,ttl)).d.filter(m=>['challenger_125','davis_cup','bjk_cup'].includes(m.tier)&&(sexe(m)||/cup/.test(m.tier)));
+// même match chez ESPN et chez Live Tennis API : un nom en commun de chaque côté du filet
+const words=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z]+/).filter(x=>x.length>2);
+const twin=(a,b)=>{const A=a.p.map(p=>words(p.name)),B=b.p.map(p=>words(p.name)),c=(x,y)=>x.some(v=>y.includes(v));return a.dbl===b.dbl&&(c(A[0],B[0])&&c(A[1],B[1])||c(A[0],B[1])&&c(A[1],B[0]))};
 
 /* ---------- Wikipédia : Challengers 125, Coupe Davis, Billie Jean King Cup ---------- */
 async function wiki(page){
@@ -300,6 +320,8 @@ const fakeRecent=(p,n=8)=>{const o=cast(S.tour).filter(x=>x.id!==p.id);return Ar
 
 
 
+const fakeLive=()=>{const P=cast(S.tour),h=S.tour==='atp';return[['main','Open des Pins',h?'ATP 250':'WTA 250','hard'],['challenger','Coupe des Embruns',h?'Challenger 75':'WTA 125','clay'],['itf','Trophée du Parc',h?'M25':'W35','grass']].flatMap(([b,t,lab,s],i)=>[0,1].map(j=>{const q=P.slice(i*4+j*2,i*4+j*2+2);return{id:'fl'+i+j,tid:b,t,lab,b,cat:'250',ext:1,surface:s,start:new Date(Date.now()-54e5).toISOString(),round:'Round 1',status:'live',w:null,dbl:false,p:q.map((x,k)=>({id:x.id,name:x.name,s:brief(x.name),c:x.c,sets:k?[[4],[j+2]]:[[6],[3]],pt:k?'30':'40',sv:!k}))}}))};
+
 /* ---------- une seule façon de demander les données ---------- */
 const DATA={
   async days(){
@@ -358,8 +380,8 @@ const fail=e=>`<div class="msg"><p><b>${esc(e.message)}</b></p><button class="bt
 const closed=m=>m.status!=='scheduled'||(m.tv!==false&&Date.now()>=+new Date(m.start));
 const court=(m,sel,o={})=>`<div class="court ${m.surface}">${m.p.map((p,i)=>`<button class="side ${sel&&sel===p.id?'sel':''} ${o.w&&o.w!==p.id?'out':''}" ${o.lock||!p.id?'disabled':''} aria-pressed="${!!sel&&sel===p.id}" data-act="${o.act||'pick'}" data-m="${esc(m.id)}" data-p="${i}"><span class="nm">${esc(p.name)}</span><small>${esc([p.c,p.rk?'n° '+p.rk:'',p.seed?'tête de série '+p.seed:''].filter(Boolean).join(', '))}</small><small>${o.sub?o.sub(p,i):''}</small></button>`).join('')}</div>`;
 const cells=(m,i)=>{const n=Math.max(...m.p.map(p=>p.sets?.length||0));return Array.from({length:n},(_,k)=>{const a=m.p[i].sets?.[k],b=m.p[1-i].sets?.[k];return`<i class="${a&&b&&a[0]>b[0]?'g':''}">${a?a[0]+(a[1]!=null&&b?.[1]!=null&&a[1]<b[1]?`<sup>${a[1]}</sup>`:''):''}</i>`}).join('')};
-const plate=(m,full)=>m.p.map((p,i)=>`<span class="pl ${m.w?(m.w===p.id?'win':'lose'):''}"><span class="n">${esc((full?p.name:p.s?.replace(/^\p{L}\. /u,'')||p.name)||'À déterminer')}${p.c&&full?` <small>${esc(p.c)}</small>`:''}</span><span class="st">${p.pt!=null?`<b>${esc(p.pt)}</b>`:''}${cells(m,i)}</span></span>`).join('');
-const when=m=>m.status==='live'?'<b class="lv">En direct</b>':m.status==='final'?({walkover:'Forfait',retired:'Abandon',canceled:'Annulé'}[m.outcome]||'Terminé'):m.tv===false?'Horaire à venir':hour(m.start);
+const plate=(m,full)=>m.p.map((p,i)=>`<span class="pl ${m.w?(m.w===p.id?'win':'lose'):''}"><span class="n">${esc((full?p.name:p.s?.replace(/^\p{L}\. /u,'')||p.name)||'À déterminer')}${p.c&&full?` <small>${esc(p.c)}</small>`:''}${p.sv?'<i class="sv" role="img" aria-label="au service"></i>':''}</span><span class="st">${p.pt!=null?`<b>${esc(p.pt)}</b>`:''}${cells(m,i)}</span></span>`).join('');
+const when=m=>m.status==='live'?`<b class="lv">${m.stop?'Interrompu':'En direct'}</b>${m.dbl?'<br>Double':''}`:m.status==='final'?({walkover:'Forfait',retired:'Abandon',canceled:'Annulé'}[m.outcome]||'Terminé'):m.tv===false?'Horaire à venir':hour(m.start);
 const row=m=>`<button class="mr" data-act="detail" data-m="${esc(m.id)}"><span class="tm">${when(m)}<br>${esc(ROUND(m.round))}</span><span>${plate(m,1)}</span></button>`;
 function card(m){
   const k=S.picks[m.id],over=m.status==='final',live=m.status==='live',lock=closed(m),v=k&&verdict(k),pr=i=>m.prob==null?null:i?1-m.prob:m.prob,by=m.src||'Elo';
@@ -421,8 +443,31 @@ async function loadTable(k){
 const wsrc=p=>`Source : <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(p.replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipédia</a> (CC BY-SA), mise à jour par des bénévoles.`;
 
 /* ---------- écrans ---------- */
-let filt='tous';
+let filt='tous',dforce=false;
+let DIR=null;
+function drawDirect(){
+  const{L,note,at}=DIR,f=S.df||'tous',T=S.tour==='atp'?'ATP':'WTA',n=k=>k==='tous'?L.length:L.filter(m=>m.b===k).length;LIVE=L;
+  const O={GC:0,Finales:1,1000:2,500:3,250:4},ord=m=>m.b==='main'?O[m.cat]??5:{cup:1.5,challenger:6,itf:7}[m.b],G={};
+  for(const m of L)if(f==='tous'||m.b===f)(G[m.tid]||=[]).push(m);
+  view.innerHTML=`<div class="row sp"><h2>En direct</h2><button class="btn alt" data-act="drefresh">Actualiser</button></div>
+  <div class="chips" style="margin:12px 0" role="group" aria-label="Circuit">${[['tous','Tous'],['main',T],['challenger',T==='ATP'?'Challenger':'WTA 125'],['itf','ITF'],['cup','Équipes']].map(([k,x])=>`<button aria-pressed="${f===k}" data-act="dfilt" data-v="${k}">${x} <span class="num">${n(k)}</span></button>`).join('')}</div>
+  <p class="dim">${demo()?'Aperçu : joueurs et scores inventés. Le vrai direct fonctionne depuis ta page GitHub.':`${T==='ATP'?'Circuit masculin':'Circuit féminin'}. Scores ${T} lus à ${stamp}${at?`, Challengers et ITF à ${hour(at)} (quota du jour : ${ltUsed()} sur 100)`:''}.`}</p>`+note+
+  (Object.values(G).sort((a,b)=>ord(a[0])-ord(b[0])||a[0].t.localeCompare(b[0].t)).map(M=>{const m=M[0];return`<section class="tg"><button class="th ${m.ns?'':m.surface}" ${m.ext?'disabled':`data-act="open" data-v="e:${esc(m.tid)}"`}><b>${esc(m.t)}</b><span>${esc(m.ext?m.lab:catLabel(m.cat,S.tour)+', voir le tableau')}</span></button>${M.sort((a,b)=>a.dbl-b.dbl||(a.start<b.start?-1:1)).map(row).join('')}</section>`}).join('')||`<p class="msg">${L.length?'Aucun match en cours dans cette catégorie.':'Aucun match en cours pour le moment.'}</p>`);
+}
 const SCREENS={
+  async direct(ok){
+    put('<h2>En direct</h2>'+wait);
+    if(demo()){DIR={L:fakeLive(),note:'',at:0};drawDirect();return}
+    const fresh=dforce;dforce=false;let note='',at=0,x=[];
+    const[E,X]=await Promise.allSettled([EV.span(iso(new Date()),'',fresh?5:40),S.ltk?ltall('live',fresh?20:ltmem('live')?.d.length===0?600:120):null]);if(!ok())return;
+    const main=E.status==='fulfilled'?E.value:[];if(E.status==='rejected')note+=`<p class="ko">${esc(E.reason.message)}</p>`;else stamp=hour(new Date());
+    let c=X.value;
+    if(X.status==='rejected'){note+=`<p class="ko">${esc(X.reason.message)}</p>`;c=ltmem('live');if(c&&Date.now()-c.t>12e5)c=null}
+    if(c&&Date.now()-c.t>12e5){note+='<p class="ko">Quota gratuit du jour épuisé : Challengers et ITF reviennent demain.</p>';c=null}
+    if(c){at=c.t;x=c.d.filter(m=>m.status==='live'&&sexe(m)&&!main.some(e=>twin(e,m)))}
+    if(!S.ltk)note+='<div class="msg"><b>Challengers, ITF et coupes</b><p>Leur direct demande une clé gratuite Live Tennis API, à coller dans Réglages. Sans elle, tu ne vois ici que le circuit principal.</p><button class="btn" data-act="settings">Ajouter ma clé</button></div>';
+    settle(main);DIR={L:[...main.filter(m=>m.status==='live').map(m=>({...m,b:m.cat==='125'?'challenger':'main'})),...x],note,at};drawDirect();
+  },
   async pronos(ok){put(wait);const r=await DATA.days();if(!ok())return;MS=r;settle(MS);drawDays()},
   async resultats(ok){
     const t=iso(new Date());
@@ -551,7 +596,7 @@ function settings(){
   const bk={...S};delete bk.ltk;delete bk.lt;
   dlg.innerHTML=`<div class="row sp"><h2>Réglages</h2><button class="link" data-act="close">Fermer</button></div>
   <p>${demo()?'Tu es dans l’aperçu, sans accès à internet. Sur ta page GitHub, résultats, direct et tableaux arrivent sans clé.':'Résultats, direct, classements et tableaux ATP et WTA arrivent sans clé, par ESPN.'}</p>
-  <h3>Challengers 125 et coupes en direct</h3><p class="dim">Facultatif. Crée une clé gratuite sur <a href="https://livetennisapi.com/subscribe/free" target="_blank" rel="noopener">livetennisapi.com</a> et colle-la ici. Elle reste sur ce téléphone.${S.lt.n?` Demandes aujourd’hui : ${S.lt.n} sur 100.`:''}</p>
+  <h3>Direct des Challengers, de l’ITF et des coupes</h3><p class="dim">Facultatif. Crée une clé gratuite sur <a href="https://livetennisapi.com/subscribe/free" target="_blank" rel="noopener">livetennisapi.com</a> et colle-la ici. Elle reste sur ce téléphone.${S.lt.n?` Demandes aujourd’hui : ${ltUsed()} sur 100.`:''} L’appli s’arrête à 90 par jour ; onglet Direct ouvert, elle relit les scores toutes les 2 minutes.</p>
   <label for="ltk">Clé Live Tennis API</label><input id="ltk" type="password" autocomplete="off" value="${esc(S.ltk)}"><div class="row" style="margin-top:8px"><button class="btn" data-act="ltsave">Enregistrer</button></div><p id="lm" role="status"></p>
   <h3>Elo et face-à-face</h3><p class="dim">Facultatif. Le relais AcesAPI enrichit Duel et Mon joueur, et remplace l’avis du classement par l’Elo.${aces()&&credits!==null?' Crédits restants : '+esc(credits)+'.':''} Ne mets jamais ta clé AcesAPI ici : elle reste dans le relais.</p>
   <label for="relay">Adresse du relais</label><input id="relay" type="url" inputmode="url" placeholder="https://…workers.dev" value="${esc(S.relay)}"><div class="row" style="margin-top:8px"><button class="btn" data-act="connect">Connecter</button>${S.relay?'<button class="btn alt" data-act="unrelay">Retirer</button>':''}</div><p id="cm" role="status"></p>
@@ -579,9 +624,9 @@ async function go(){
 async function show(v,n){try{await SCREENS[v](()=>n===run)}catch(e){if(n===run&&!quiet)view.innerHTML=(v==='archives'&&S.past.open?'<button class="link" data-act="pastlist">Tous les tableaux</button>':v==='tournois'&&S.tn.open?'<button class="link" data-act="tlist">Tous les tournois</button>':'')+fail(e)}}
 // direct : on relit la source toutes les 45 s tant qu'un match se joue à l'écran
 setInterval(async()=>{
-  const v=here();if(document.hidden||dlg.open||demo()||!['pronos','resultats','tournois'].includes(v)||(v==='tournois'&&!S.tn.open))return;
+  const v=here();if(document.hidden||dlg.open||demo()||!['pronos','direct','resultats','tournois'].includes(v)||(v==='tournois'&&!S.tn.open))return;
   const L=v==='pronos'?MS:LIVE,soon=m=>m.status==='live'||(m.status==='scheduled'&&m.tv!==false&&Math.abs(Date.now()-new Date(m.start))<3*36e5);
-  if(!L.some(soon))return;const n=++run;quiet=true;await show(v,n);if(n===run)quiet=false;
+  if(v!=='direct'&&!L.some(soon))return;const n=++run;quiet=true;await show(v,n);if(n===run)quiet=false;
 },45000);
 const redraw=()=>here()==='pronos'?drawDays():go();
 const top0=()=>scrollTo(0,0);
@@ -593,7 +638,7 @@ const ACT={
   sets(b){const m=MS.find(x=>x.id===b.dataset.m),k=S.picks[b.dataset.m],l=+b.dataset.l;if(k&&m&&!closed(m))k.lost=k.lost===l?null:l;save();redraw()},
   toduel(b){const m=[...MS,...LIVE].find(x=>x.id===b.dataset.m);if(dlg.open)dlg.close();S.duel[space()+S.tour]={a:m.p[0],b:m.p[1],s:m.surface==='carpet'?'hard':m.surface};save();location.hash='duel'},
   detail(b){const m=LIVE.find(x=>x.id===b.dataset.m);if(m)detail(m)},
-  rday(b){rday=iso(plus(+b.dataset.v,noon(rday)));go()},jump(b){rday=iso(plus(2,noon(b.dataset.v)));go()},filt(b){filt=b.dataset.v;go()},
+  rday(b){rday=iso(plus(+b.dataset.v,noon(rday)));go()},jump(b){rday=iso(plus(2,noon(b.dataset.v)));go()},filt(b){filt=b.dataset.v;go()},dfilt(b){S.df=b.dataset.v;save();drawDirect()},drefresh(){dforce=true;go()},
   open(b){S.tn.open=b.dataset.v;TB=null;top0();if(here()==='tournois')go();else location.hash='tournois'},tlist(){S.tn.open=null;TB=null;go();top0()},
   tyear(b){S.tn.y+=+b.dataset.v;go()},tcat(b){S.tn.c=b.dataset.v;go()},
   tround(b){TB.r=S.tn.r=+b.dataset.v;drawTable()},tgroup(b){TB.g=+b.dataset.v;TB.r=S.tn.r=openRound(TB.groups[TB.g].rounds);drawTable()},
@@ -610,15 +655,15 @@ const ACT={
   pastnext(){const g=S.past[PT.k];g.r++;g.show=false;save();drawPast(PT);top0()},
   pastagain(){delete S.past[PT.k];drawPast(PT);save();top0()},
   unrelay(){S.relay='';save();dlg.close();go()},
-  async ltsave(){const c=$('#lm'),v=$('#ltk').value.trim();if(!v){S.ltk='';save();c.textContent='Clé retirée.';return}if(demo()){c.textContent='À faire depuis ta page GitHub : l’aperçu n’a pas accès à internet.';return}const old=S.ltk;S.ltk=v;delete mem[LT+'live'];c.textContent='Essai en cours…';try{await lt('live',0);save();c.textContent='Clé acceptée.'}catch(e){S.ltk=old;save();c.textContent=e.message}},
+  async ltsave(){const c=$('#lm'),v=$('#ltk').value.trim();if(!v){S.ltk='';save();c.textContent='Clé retirée.';return}if(demo()){c.textContent='À faire depuis ta page GitHub : l’aperçu n’a pas accès à internet.';return}const old=S.ltk;S.ltk=v;c.textContent='Essai en cours…';try{await ltall('live',0);save();c.textContent='Clé acceptée.'}catch(e){S.ltk=old;save();c.textContent=e.message}},
   async copy(){const t=$('#bk');try{await navigator.clipboard.writeText(t.value);$('#bm').textContent='Copié.'}catch{t.select();$('#bm').textContent='Texte sélectionné : choisis Copier.'}},
   restore(){try{const o=JSON.parse($('#bk').value);if(!o||typeof o.picks!=='object'||typeof o.favs!=='object')throw 0;S=Object.assign(S,o);save();dlg.close();go()}catch{$('#bm').textContent='Ce texte n’est pas une sauvegarde valable.'}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)ACT[b.dataset.act](b)});
 document.addEventListener('change',e=>{if(e.target.id==='rdate'&&e.target.value){rday=e.target.value;go()}});
-dlg.addEventListener('close',()=>{if(here()==='resultats'&&S.ltk&&!mem[LT+'upcoming'])go()});
+dlg.addEventListener('close',()=>{if(S.ltk&&(here()==='direct'&&!DIR?.at||here()==='resultats'&&!mem[LTK+'upcoming']))go()});
 addEventListener('hashchange',go);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['pronos','resultats'].includes(here())&&!dlg.open)go()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['pronos','direct','resultats'].includes(here())&&!dlg.open)go()});
 async function boot(){
   view.innerHTML=wait;
   if(!SNAP)try{await EV.ranks()}catch{try{const r=await fetch('apercu.json');if(r.ok)SNAP=await r.json()}catch{}}
