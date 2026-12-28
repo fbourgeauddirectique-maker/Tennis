@@ -17,6 +17,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-act
 .wrap{max-width:760px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 .dim{color:var(--dim);font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
 .btn{min-height:44px;padding:8px 16px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600}.btn.alt{background:var(--soft);color:var(--ink)}.btn[disabled]{opacity:.45}
+.msg .btn.alt{background:var(--bg)}
 .link{background:none;border:0;padding:10px 0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -183,7 +184,8 @@ async function odds(ms){
 }
 
 /* ---------- Live Tennis API : direct de tout le circuit (clé gratuite livetennisapi.com) ---------- */
-const LT='https://api.livetennisapi.com/api/public/v1/matches?limit=200&status=',LTMAX=90,LTK='bdm:lt:';
+const LTB='https://api.livetennisapi.com/api/public/v1',LT='/matches?limit=200&status=',LTK='bdm:lt:';
+const paid=()=>!!S.plan?.t&&S.plan.t!=='free',LTMAX=()=>Math.floor((paid()&&S.plan.max||100)*.9);
 const CUPS={davis_cup:'Coupe Davis',bjk_cup:'BJK Cup',united_cup:'United Cup',laver_cup:'Laver Cup',olympics:'Jeux olympiques'};
 const tierName=(t,tour)=>CUPS[t]||(t==='grand_slam'?'Grand Chelem':/^itf_/.test(t)?t.slice(4).toUpperCase():/^(atp|wta)_\d/.test(t)?t.toUpperCase().replace('_',' '):/^challenger_/.test(t)?'Challenger '+t.slice(11):/finals/.test(t)?'Finales':{atp:'ATP',wta:'WTA',challenger:'Challenger',itf:'ITF'}[tour]||'');
 const bucket=m=>CUPS[m.tier]?'cup':['juniors','utr','exhibition'].includes(m.tier)?'':['atp','wta'].includes(m.tour)?'main':['challenger','itf'].includes(m.tour)?m.tour:'';
@@ -191,20 +193,50 @@ const ltUsed=()=>{const t=new Date().toISOString().slice(0,10);if(S.lt.d!==t)S.l
 const ltmem=k=>{if(!mem[LTK+k])try{const c=JSON.parse(localStorage.getItem(LTK+k));if(c?.d)mem[LTK+k]=c}catch{}return mem[LTK+k]};
 function ltnorm(m){
   const g=m.score?.games||[],pts=m.score?.points||[],b=bucket(m),cup=b==='cup',start=m.scheduled_time||m.live_at;
+  const fin=['completed','cancelled'].includes(m.status),wi=m.winner?m.winner-1:-1,ids=['p1','p2'].map(k=>String(m.players?.[k]?.id??k));
+  const G=wi===1?[g[1],g[0]]:g,sc=(G[0]||[]).map((v,i)=>v+'-'+(G[1]?.[i]??0)).join(' ');
   return{id:'lt'+m.id,tid:'lt'+m.tournament+m.tier+m.gender,t:m.tournament,tn:m.tournament,cat:{challenger_125:'125',davis_cup:'Coupe Davis',bjk_cup:'BJK Cup'}[m.tier]||'?',b,tier:m.tier,g:m.gender,lab:tierName(m.tier||'',m.tour),surface:surf(m.surface),ns:!m.surface,start:start||new Date().toISOString(),tv:!!start,
     round:m.is_qualifying?'Qualifs':{F:'Final',SF:'Semifinal',QF:'Quarterfinal',R16:'Round of 16',RR:'Group Stage',R32:m.tier==='challenger_125'?'Round 1':'16e de finale',R64:'32e de finale',R128:'64e de finale'}[cup?'':m.round_code]||(cup?'Rencontre':''),rid:0,ext:1,dbl:!!m.is_doubles,stop:m.event_status==='Interrupted',
-    p:['p1','p2'].map((k,i)=>{const x=m.players?.[k]||{};return{id:String(x.id??k),name:x.name||'À déterminer',s:m.is_doubles?x.name:brief(x.name||''),c:(x.country||'').toUpperCase(),sets:(g[i]||[]).map(v=>[v]),pt:pts[i],sv:m.score?.server===i+1}}),w:null,status:m.status==='live'?'live':'scheduled',det:'',score:'',court:m.court||''};
+    p:['p1','p2'].map((k,i)=>{const x=m.players?.[k]||{};return{id:String(x.id??k),name:x.name||'À déterminer',s:m.is_doubles?x.name:brief(x.name||''),c:(x.country||'').toUpperCase(),sets:(g[i]||[]).map(v=>[v]),pt:fin?null:pts[i],sv:!fin&&m.score?.server===i+1}}),w:fin&&wi>=0?ids[wi]:null,status:fin?'final':m.status==='live'?'live':'scheduled',outcome:!fin?null:m.status==='cancelled'&&wi<0?'canceled':{completed:'completed',retired:'retired',default:'retired',walkover:'walkover'}[m.outcome]||'open',det:'',score:fin?sc:'',court:m.court||''};
 }
+async function ltget(path){
+  if(ltUsed()>=LTMAX())throw Error('Quota du jour presque épuisé pour Live Tennis API. Reprise demain.');
+  S.lt.n++;save();
+  let r;try{r=await fetch(LTB+path,{headers:{'X-API-Key':S.ltk}})}catch{throw Error('Live Tennis API ne répond pas.')}
+  if(!r.ok)throw Object.assign(Error({401:'Clé Live Tennis API refusée : vérifie-la dans Réglages.',403:'Cette demande dépasse l’offre gratuite de Live Tennis API.',429:'Quota Live Tennis API atteint. Réessaie plus tard.'}[r.status]||'Live Tennis API a répondu par une erreur ('+r.status+').'),{status:r.status});
+  return r.json();
+}
+async function plan(force){const d=iso(new Date());if(!S.ltk||!force&&S.plan?.d===d)return;const u=await ltget('/usage');S.plan={d,t:u.tier,max:u.limits?.per_day};save()}
+
+/* résultats : une liste par jour, gardée sur le téléphone (20 listes gratuites par mois) */
+const store=(k,v)=>{const put=()=>localStorage.setItem(k,JSON.stringify(v));try{put()}catch{try{Object.keys(localStorage).filter(x=>x.startsWith('bdr:20')&&x!==k).sort().slice(0,5).forEach(x=>localStorage.removeItem(x));put()}catch{}}};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const FREEH=20,hist=()=>{const m=new Date().toISOString().slice(0,7);if(S.hist?.m!==m)S.hist={m,n:0};return S.hist.n};
+const RT='challenger_175,challenger_125,challenger_100,challenger_75,challenger_50,wta_125,itf_m15,itf_m25,itf_w15,itf_w25,itf_w35,itf_w40,itf_w50,itf_w60,itf_w75,itf_w80,itf_w100,davis_cup,bjk_cup,united_cup';
+const rkey=d=>'bdr:'+d+':'+S.tour;
+async function ltres(d,more){ // d : jour local ; more : page suivante
+  const k=rkey(d),old=load(k),off=more&&old?old.off:0,a=noon(d);a.setHours(0);const b=plus(1,a);
+  if(!paid()&&hist()>=FREEH)throw Error('Les 20 listes gratuites du mois sont utilisées. Reprise le 1er du mois.');
+  let j;try{j=await ltget(LT+'completed&draw=singles&gender='+(S.tour==='atp'?'men':'women')+'&tier='+RT+'&from='+a.toISOString()+'&to='+new Date(b-1000).toISOString()+(off?'&offset='+off:''))}
+  catch(e){if(e.status===403&&!paid()){hist();S.hist.n=FREEH;save();throw Error('Les 20 listes gratuites du mois sont utilisées. Reprise le 1er du mois.')}throw e}
+  if(!paid()){hist();S.hist.n++;save()}
+  const M=Object.fromEntries((off?old.d:[]).map(m=>[m.id,m]));for(const m of j.data||[]){const x=ltnorm(m);M[x.id]=x}
+  const e={t:Date.now(),d:Object.values(M),off:off+(j.data?.length||0),more:!!j.meta?.has_more};store(k,e);return e;
+}
+// un match qui quitte le direct est noté avec son dernier score vu
+const SEEN='bdr:seen';
+function note1(m){const o=load(SEEN)||{},lim=Date.now()-3*864e5;for(const k in o)if(o[k].seen<lim)delete o[k];for(const x of m)o[x.id]=x;store(SEEN,o)}
+function left(old,now){const ids=new Set(now.map(m=>m.id)),L=old.d.filter(m=>m.status==='live'&&!ids.has(m.id)).map(m=>({...m,status:'final',outcome:'seen',seen:old.t,p:m.p.map(p=>({...p,pt:null,sv:false}))}));if(L.length)note1(L)}
+async function ltfinal(m){const x=ltnorm(await ltget('/matches/'+m.id.slice(2)));if(x.status!=='final')throw Error('Le résultat officiel n’est pas encore arrivé. Réessaie dans quelques minutes.');x.seen=m.seen||Date.now();note1([x]);return x}
+
 async function ltall(status,ttl){ // un seul appel sert à tous les écrans, hommes et femmes
   const c=ltmem(status);if(c&&Date.now()-c.t<ttl*1e3)return c;
   const q=status==='upcoming'?'&tier=challenger_125,davis_cup,bjk_cup':'',raw=[];
   for(let o=0;o<600;o+=200){
-    if(ltUsed()>=LTMAX){if(c)return c;throw Error('Quota gratuit du jour presque épuisé pour Live Tennis API. Reprise demain.')}
-    S.lt.n++;save();
-    let r;try{r=await fetch(LT+status+q+(o?'&offset='+o:''),{headers:{'X-API-Key':S.ltk}})}catch{throw Error('Live Tennis API ne répond pas.')}
-    if(!r.ok)throw Error({401:'Clé Live Tennis API refusée : vérifie-la dans Réglages.',429:'Quota Live Tennis API atteint. Réessaie plus tard.'}[r.status]||'Live Tennis API a répondu par une erreur ('+r.status+').');
-    const j=await r.json();raw.push(...(j.data||[]));if(!j.meta?.has_more)break;
+    if(ltUsed()>=LTMAX()&&c)return c;
+    const j=await ltget(LT+status+q+(o?'&offset='+o:''));raw.push(...(j.data||[]));if(!j.meta?.has_more)break;
   }
+  if(status==='live'&&c)left(c,raw.map(m=>({id:'lt'+m.id})));
   const e=mem[LTK+status]={t:Date.now(),d:raw.filter(m=>bucket(m)).map(ltnorm)};
   try{localStorage.setItem(LTK+status,JSON.stringify(e))}catch{}
   return e;
@@ -381,7 +413,7 @@ const closed=m=>m.status!=='scheduled'||(m.tv!==false&&Date.now()>=+new Date(m.s
 const court=(m,sel,o={})=>`<div class="court ${m.surface}">${m.p.map((p,i)=>`<button class="side ${sel&&sel===p.id?'sel':''} ${o.w&&o.w!==p.id?'out':''}" ${o.lock||!p.id?'disabled':''} aria-pressed="${!!sel&&sel===p.id}" data-act="${o.act||'pick'}" data-m="${esc(m.id)}" data-p="${i}"><span class="nm">${esc(p.name)}</span><small>${esc([p.c,p.rk?'n° '+p.rk:'',p.seed?'tête de série '+p.seed:''].filter(Boolean).join(', '))}</small><small>${o.sub?o.sub(p,i):''}</small></button>`).join('')}</div>`;
 const cells=(m,i)=>{const n=Math.max(...m.p.map(p=>p.sets?.length||0));return Array.from({length:n},(_,k)=>{const a=m.p[i].sets?.[k],b=m.p[1-i].sets?.[k];return`<i class="${a&&b&&a[0]>b[0]?'g':''}">${a?a[0]+(a[1]!=null&&b?.[1]!=null&&a[1]<b[1]?`<sup>${a[1]}</sup>`:''):''}</i>`}).join('')};
 const plate=(m,full)=>m.p.map((p,i)=>`<span class="pl ${m.w?(m.w===p.id?'win':'lose'):''}"><span class="n">${esc((full?p.name:p.s?.replace(/^\p{L}\. /u,'')||p.name)||'À déterminer')}${p.c&&full?` <small>${esc(p.c)}</small>`:''}${p.sv?'<i class="sv" role="img" aria-label="au service"></i>':''}</span><span class="st">${p.pt!=null?`<b>${esc(p.pt)}</b>`:''}${cells(m,i)}</span></span>`).join('');
-const when=m=>m.status==='live'?`<b class="lv">${m.stop?'Interrompu':'En direct'}</b>${m.dbl?'<br>Double':''}`:m.status==='final'?({walkover:'Forfait',retired:'Abandon',canceled:'Annulé'}[m.outcome]||'Terminé'):m.tv===false?'Horaire à venir':hour(m.start);
+const when=m=>m.status==='live'?`<b class="lv">${m.stop?'Interrompu':'En direct'}</b>${m.dbl?'<br>Double':''}`:m.status==='final'?({walkover:'Forfait',retired:'Abandon',canceled:'Annulé',open:'Score incomplet',seen:'Dernier score vu'}[m.outcome]||'Terminé'):m.tv===false?'Horaire à venir':hour(m.start);
 const row=m=>`<button class="mr" data-act="detail" data-m="${esc(m.id)}"><span class="tm">${when(m)}<br>${esc(ROUND(m.round))}</span><span>${plate(m,1)}</span></button>`;
 function card(m){
   const k=S.picks[m.id],over=m.status==='final',live=m.status==='live',lock=closed(m),v=k&&verdict(k),pr=i=>m.prob==null?null:i?1-m.prob:m.prob,by=m.src||'Elo';
@@ -444,22 +476,43 @@ const wsrc=p=>`Source : <a href="https://en.wikipedia.org/wiki/${encodeURICompon
 
 /* ---------- écrans ---------- */
 let filt='tous',dforce=false;
-let DIR=null;
+let DIR=null,dview='live';
+const dseg=()=>`<div class="seg" role="group" aria-label="Matchs">${[['live','En cours'],['end','Terminés']].map(([k,n])=>`<button aria-pressed="${dview===k}" data-act="dview" data-v="${k}">${n}</button>`).join('')}</div>`;
+async function ended(ok){
+  const t=iso(new Date());if(rday>t)rday=t;put(dseg()+wait);
+  if(demo()){DIR={L:fakeLive().map(m=>({...m,status:'final',outcome:'completed',w:m.p[0].id,p:m.p.map((p,i)=>({...p,pt:null,sv:false,sets:i?[[4],[3]]:[[6],[6]]}))})),note:'',at:0,end:1};drawDirect();return}
+  let note='',main=[],R=load(rkey(rday));
+  try{main=(await EV.span(rday)).filter(m=>m.status==='final'&&(m.p[0].id||m.p[1].id)&&iso(new Date(m.start))===rday)}catch(e){note+=`<p class="ko">${esc(e.message)}</p>`}
+  if(S.ltk){
+    await plan().catch(()=>{});
+    if(paid()&&(!R||rday===t&&Date.now()-R.t>6e5||R.t<+plus(1,noon(rday))&&rday<t))try{R=await ltres(rday);for(let i=0;R.more&&i<3;i++)R=await ltres(rday,1)}catch(e){note+=`<p class="ko">${esc(e.message)}</p>`}
+  }
+  if(!ok())return;settle(main);
+  const x=(R?.d||[]).slice(),have=new Set(x.map(m=>m.id));
+  for(const m of Object.values(load(SEEN)||{}))if(!have.has(m.id)&&sexe(m)&&iso(new Date(m.seen))===rday)x.push(m);
+  if(!S.ltk)note+='<div class="msg"><b>Résultats Challengers et ITF</b><p>Ils demandent une clé gratuite Live Tennis API, à coller dans Réglages.</p><button class="btn" data-act="settings">Ajouter ma clé</button></div>';
+  else if(!paid()){const n=FREEH-hist(),stale=R&&R.t<+plus(1,noon(rday)).setHours(3),q=`<p class="dim">Il reste ${n} liste${n>1?'s':''} gratuite${n>1?'s':''} ce mois-ci.</p>`;
+    note+=!R?`<div class="msg"><b>Résultats Challengers et ITF</b><p>Une demande charge les simples ${S.tour==='atp'?'hommes':'femmes'} de la journée, puis ils restent sur ton téléphone.${rday===t?' Le soir, la liste est plus complète.':''}</p><button class="btn" data-act="dres" ${n?'':'disabled'}>Charger les résultats</button>${q}<p id="rm" role="status" class="ko"></p></div>`
+    :R.more||stale?`<div class="msg"><p>Challengers et ITF chargés à ${hour(R.t)}${rday===iso(new Date(R.t))?'':' le '+fdate(iso(new Date(R.t)))}.${R.more?' La liste n’est pas complète.':''}</p><div class="row">${R.more?`<button class="btn" data-act="dres" data-more="1" ${n?'':'disabled'}>Charger la suite</button>`:''}${stale?`<button class="btn ${R.more?'alt':''}" data-act="dres" ${n?'':'disabled'}>Mettre à jour</button>`:''}</div>${q}<p id="rm" role="status" class="ko"></p></div>`:''}
+  DIR={L:[...main.map(m=>({...m,b:m.cat==='125'?'challenger':'main'})),...x.filter(m=>!main.some(e=>twin(e,m)))],note,at:0,end:1};drawDirect();
+}
 function drawDirect(){
-  const{L,note,at}=DIR,f=S.df||'tous',T=S.tour==='atp'?'ATP':'WTA',n=k=>k==='tous'?L.length:L.filter(m=>m.b===k).length;LIVE=L;
+  const{L,note,at,end}=DIR,t0=iso(new Date()),f=S.df||'tous',T=S.tour==='atp'?'ATP':'WTA',n=k=>k==='tous'?L.length:L.filter(m=>m.b===k).length;LIVE=L;
   const O={GC:0,Finales:1,1000:2,500:3,250:4},ord=m=>m.b==='main'?O[m.cat]??5:{cup:1.5,challenger:6,itf:7}[m.b],G={};
   for(const m of L)if(f==='tous'||m.b===f)(G[m.tid]||=[]).push(m);
-  view.innerHTML=`<div class="row sp"><h2>En direct</h2><button class="btn alt" data-act="drefresh">Actualiser</button></div>
+  view.innerHTML=`<div class="row sp">${dseg()}${end?'':'<button class="btn alt" data-act="drefresh">Actualiser</button>'}</div>
+  ${end?`<div class="row sp dn" style="margin:12px 0 0"><button class="btn alt" data-act="rday" data-v="-1" aria-label="Jour précédent">‹</button><label class="dl"><span class="num">${rday===t0?'Aujourd’hui':noon(rday).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</span><input type="date" id="rdate" max="${t0}" value="${rday}" aria-label="Choisir une date"></label><button class="btn alt" data-act="rday" data-v="1" ${rday>=t0?'disabled':''} aria-label="Jour suivant">›</button></div>`:''}
   <div class="chips" style="margin:12px 0" role="group" aria-label="Circuit">${[['tous','Tous'],['main',T],['challenger',T==='ATP'?'Challenger':'WTA 125'],['itf','ITF'],['cup','Équipes']].map(([k,x])=>`<button aria-pressed="${f===k}" data-act="dfilt" data-v="${k}">${x} <span class="num">${n(k)}</span></button>`).join('')}</div>
-  <p class="dim">${demo()?'Aperçu : joueurs et scores inventés. Le vrai direct fonctionne depuis ta page GitHub.':`${T==='ATP'?'Circuit masculin':'Circuit féminin'}. Scores ${T} lus à ${stamp}${at?`, Challengers et ITF à ${hour(at)} (quota du jour : ${ltUsed()} sur 100)`:''}.`}</p>`+note+
-  (Object.values(G).sort((a,b)=>ord(a[0])-ord(b[0])||a[0].t.localeCompare(b[0].t)).map(M=>{const m=M[0];return`<section class="tg"><button class="th ${m.ns?'':m.surface}" ${m.ext?'disabled':`data-act="open" data-v="e:${esc(m.tid)}"`}><b>${esc(m.t)}</b><span>${esc(m.ext?m.lab:catLabel(m.cat,S.tour)+', voir le tableau')}</span></button>${M.sort((a,b)=>a.dbl-b.dbl||(a.start<b.start?-1:1)).map(row).join('')}</section>`}).join('')||`<p class="msg">${L.length?'Aucun match en cours dans cette catégorie.':'Aucun match en cours pour le moment.'}</p>`);
+  <p class="dim">${demo()?'Aperçu : joueurs et scores inventés. Les vrais scores arrivent sur ta page GitHub.':end?`${T==='ATP'?'Circuit masculin':'Circuit féminin'}. Touche un match pour le détail.`:`${T==='ATP'?'Circuit masculin':'Circuit féminin'}. Scores ${T} lus à ${stamp}${at?`, Challengers et ITF à ${hour(at)} (quota du jour : ${ltUsed()} sur ${paid()?S.plan.max:100})`:''}.`}</p>`+note+
+  (Object.values(G).sort((a,b)=>ord(a[0])-ord(b[0])||a[0].t.localeCompare(b[0].t)).map(M=>{const m=M[0];return`<section class="tg"><button class="th ${m.ns?'':m.surface}" ${m.ext?'disabled':`data-act="open" data-v="e:${esc(m.tid)}"`}><b>${esc(m.t)}</b><span>${esc(m.ext?m.lab:catLabel(m.cat,S.tour)+', voir le tableau')}</span></button>${M.sort((a,b)=>a.dbl-b.dbl||(a.start<b.start?-1:1)).map(row).join('')}</section>`}).join('')||`<p class="msg">${end?'Aucun résultat à afficher ici.':L.length?'Aucun match en cours dans cette catégorie.':'Aucun match en cours pour le moment.'}</p>`);
 }
 const SCREENS={
   async direct(ok){
-    put('<h2>En direct</h2>'+wait);
+    if(dview==='end')return ended(ok);
+    put(dseg()+wait);await(demo()?0:plan().catch(()=>{}));
     if(demo()){DIR={L:fakeLive(),note:'',at:0};drawDirect();return}
     const fresh=dforce;dforce=false;let note='',at=0,x=[];
-    const[E,X]=await Promise.allSettled([EV.span(iso(new Date()),'',fresh?5:40),S.ltk?ltall('live',fresh?20:ltmem('live')?.d.length===0?600:120):null]);if(!ok())return;
+    const[E,X]=await Promise.allSettled([EV.span(iso(new Date()),'',fresh?5:40),S.ltk?ltall('live',fresh?20:ltmem('live')?.d.length===0?600:paid()?60:120):null]);if(!ok())return;
     const main=E.status==='fulfilled'?E.value:[];if(E.status==='rejected')note+=`<p class="ko">${esc(E.reason.message)}</p>`;else stamp=hour(new Date());
     let c=X.value;
     if(X.status==='rejected'){note+=`<p class="ko">${esc(X.reason.message)}</p>`;c=ltmem('live');if(c&&Date.now()-c.t>12e5)c=null}
@@ -485,7 +538,7 @@ const SCREENS={
     const G={};for(const m of LIVE)if(!m.dbl||m.ext&&O[m.cat]===1)if(filt==='tous'||m.status===filt)(G[m.tid]||=[]).push(m);
     const rank={live:0,scheduled:1,final:2};
     view.innerHTML=head+(demo()?'<p class="dim">Aperçu : vrais résultats de l’automne 2026, enregistrés. Le direct fonctionne depuis ta page GitHub.</p>':`<p class="dim">En direct : ${n('live')}. À venir : ${n('scheduled')}. Terminés : ${n('final')}. Actualisé à ${stamp}.</p>`)+
-    (Object.values(G).sort((a,b)=>O[a[0].cat]-O[b[0].cat]).map(L=>{const m=L[0];return`<section class="tg"><button class="th ${m.ns?'':m.surface}" ${m.ext?'disabled':`data-act="open" data-v="e:${esc(m.tid)}"`}><b>${esc(m.t)}</b><span>${esc(m.ext?m.cat==='125'?'Challenger 125':m.cat:catLabel(m.cat,S.tour))}${m.ext?'':', voir le tableau'}</span></button>${L.sort((a,b)=>rank[a.status]-rank[b.status]||(a.start<b.start?-1:1)).map(row).join('')}</section>`}).join('')||(LIVE.length?'<p class="msg">Aucun match dans ce filtre.</p>':calm()))+note;
+    (Object.values(G).sort((a,b)=>O[a[0].cat]-O[b[0].cat]).map(L=>{const m=L[0];return`<section class="tg"><button class="th ${m.ns?'':m.surface}" ${m.ext?'disabled':`data-act="open" data-v="e:${esc(m.tid)}"`}><b>${esc(m.t)}</b><span>${esc(m.ext?m.cat==='125'?'Challenger 125':m.cat:catLabel(m.cat,S.tour))}${m.ext?'':', voir le tableau'}</span></button>${L.sort((a,b)=>rank[a.status]-rank[b.status]||(a.start<b.start?-1:1)).map(row).join('')}</section>`}).join('')||(LIVE.length?'<p class="msg">Aucun match dans ce filtre.</p>':calm()))+note+(demo()||rday>t?'':'<button class="btn alt" data-act="toend">Résultats Challengers et ITF</button>');
   },
   async tournois(ok){
     const t=S.tn;t.y||=new Date().getFullYear();t.c||='GC';
@@ -590,13 +643,13 @@ function detail(m){
   const c=m.wk?'':m.ns?'':SURF[m.surface];
   dlg.innerHTML=`<div class="row sp"><h2>${esc(m.t?ROUND(m.round):'Rencontre')}</h2><button class="link" data-act="close">Fermer</button></div>
   <div class="lvb" style="margin:10px 0">${plate(m,1)}</div>${m.wk?'':`<p>${when(m)}${m.court?', '+esc(m.court):''}</p><p class="dim">${esc(m.t)}${c?', '+c.toLowerCase():''}<br>${new Date(m.start).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${m.tv===false?'':' à '+hour(m.start)}</p>`}
-  ${!demo()&&!m.dbl&&!m.wk&&!m.ext&&m.p[0].id&&m.p[1].id?`<button class="btn" data-act="toduel" data-m="${esc(m.id)}">Voir le duel</button>`:''}`;dlg.showModal();
+  ${!demo()&&!m.dbl&&!m.wk&&!m.ext&&m.p[0].id&&m.p[1].id?`<button class="btn" data-act="toduel" data-m="${esc(m.id)}">Voir le duel</button>`:''}${m.outcome==='seen'?`<p class="dim">Ce match a quitté le direct. C’est le dernier score lu par l’appli, pas forcément le score final.</p><button class="btn" data-act="ltfinal" data-m="${esc(m.id)}">Chercher le score final</button><p id="fm" role="status" class="ko"></p>`:''}`;dlg.showModal();
 }
 function settings(){
-  const bk={...S};delete bk.ltk;delete bk.lt;
+  const bk={...S};delete bk.ltk;delete bk.lt;delete bk.plan;delete bk.hist;
   dlg.innerHTML=`<div class="row sp"><h2>Réglages</h2><button class="link" data-act="close">Fermer</button></div>
   <p>${demo()?'Tu es dans l’aperçu, sans accès à internet. Sur ta page GitHub, résultats, direct et tableaux arrivent sans clé.':'Résultats, direct, classements et tableaux ATP et WTA arrivent sans clé, par ESPN.'}</p>
-  <h3>Direct des Challengers, de l’ITF et des coupes</h3><p class="dim">Facultatif. Crée une clé gratuite sur <a href="https://livetennisapi.com/subscribe/free" target="_blank" rel="noopener">livetennisapi.com</a> et colle-la ici. Elle reste sur ce téléphone.${S.lt.n?` Demandes aujourd’hui : ${ltUsed()} sur 100.`:''} L’appli s’arrête à 90 par jour ; onglet Direct ouvert, elle relit les scores toutes les 2 minutes.</p>
+  <h3>Direct des Challengers, de l’ITF et des coupes</h3><p class="dim">Facultatif. Crée une clé gratuite sur <a href="https://livetennisapi.com/subscribe/free" target="_blank" rel="noopener">livetennisapi.com</a> et colle-la ici. Elle reste sur ce téléphone.${S.lt.n?` Demandes aujourd’hui : ${ltUsed()} sur ${paid()?S.plan.max:100}.`:''} L’appli s’arrête à ${LTMAX()} par jour ; onglet Direct ouvert, elle relit les scores toutes les 2 minutes.</p>
   <label for="ltk">Clé Live Tennis API</label><input id="ltk" type="password" autocomplete="off" value="${esc(S.ltk)}"><div class="row" style="margin-top:8px"><button class="btn" data-act="ltsave">Enregistrer</button></div><p id="lm" role="status"></p>
   <h3>Elo et face-à-face</h3><p class="dim">Facultatif. Le relais AcesAPI enrichit Duel et Mon joueur, et remplace l’avis du classement par l’Elo.${aces()&&credits!==null?' Crédits restants : '+esc(credits)+'.':''} Ne mets jamais ta clé AcesAPI ici : elle reste dans le relais.</p>
   <label for="relay">Adresse du relais</label><input id="relay" type="url" inputmode="url" placeholder="https://…workers.dev" value="${esc(S.relay)}"><div class="row" style="margin-top:8px"><button class="btn" data-act="connect">Connecter</button>${S.relay?'<button class="btn alt" data-act="unrelay">Retirer</button>':''}</div><p id="cm" role="status"></p>
@@ -626,7 +679,7 @@ async function show(v,n){try{await SCREENS[v](()=>n===run)}catch(e){if(n===run&&
 setInterval(async()=>{
   const v=here();if(document.hidden||dlg.open||demo()||!['pronos','direct','resultats','tournois'].includes(v)||(v==='tournois'&&!S.tn.open))return;
   const L=v==='pronos'?MS:LIVE,soon=m=>m.status==='live'||(m.status==='scheduled'&&m.tv!==false&&Math.abs(Date.now()-new Date(m.start))<3*36e5);
-  if(v!=='direct'&&!L.some(soon))return;const n=++run;quiet=true;await show(v,n);if(n===run)quiet=false;
+  if(v==='direct'?dview==='end':!L.some(soon))return;const n=++run;quiet=true;await show(v,n);if(n===run)quiet=false;
 },45000);
 const redraw=()=>here()==='pronos'?drawDays():go();
 const top0=()=>scrollTo(0,0);
@@ -638,7 +691,9 @@ const ACT={
   sets(b){const m=MS.find(x=>x.id===b.dataset.m),k=S.picks[b.dataset.m],l=+b.dataset.l;if(k&&m&&!closed(m))k.lost=k.lost===l?null:l;save();redraw()},
   toduel(b){const m=[...MS,...LIVE].find(x=>x.id===b.dataset.m);if(dlg.open)dlg.close();S.duel[space()+S.tour]={a:m.p[0],b:m.p[1],s:m.surface==='carpet'?'hard':m.surface};save();location.hash='duel'},
   detail(b){const m=LIVE.find(x=>x.id===b.dataset.m);if(m)detail(m)},
-  rday(b){rday=iso(plus(+b.dataset.v,noon(rday)));go()},jump(b){rday=iso(plus(2,noon(b.dataset.v)));go()},filt(b){filt=b.dataset.v;go()},dfilt(b){S.df=b.dataset.v;save();drawDirect()},drefresh(){dforce=true;go()},
+  rday(b){rday=iso(plus(+b.dataset.v,noon(rday)));go()},jump(b){rday=iso(plus(2,noon(b.dataset.v)));go()},filt(b){filt=b.dataset.v;go()},toend(){dview='end';location.hash='direct'},dfilt(b){S.df=b.dataset.v;save();drawDirect()},drefresh(){dforce=true;go()},dview(b){dview=b.dataset.v;DIR=null;top0();go()},
+  async dres(b){b.disabled=true;b.textContent='Chargement…';try{await ltres(rday,!!b.dataset.more);go()}catch(e){b.textContent='Réessayer';b.disabled=false;$('#rm').textContent=e.message}},
+  async ltfinal(b){const m=LIVE.find(x=>x.id===b.dataset.m);b.disabled=true;try{const x=await ltfinal(m);dlg.close();await go();detail(LIVE.find(y=>y.id===x.id)||x)}catch(e){b.disabled=false;$('#fm').textContent=e.message}},
   open(b){S.tn.open=b.dataset.v;TB=null;top0();if(here()==='tournois')go();else location.hash='tournois'},tlist(){S.tn.open=null;TB=null;go();top0()},
   tyear(b){S.tn.y+=+b.dataset.v;go()},tcat(b){S.tn.c=b.dataset.v;go()},
   tround(b){TB.r=S.tn.r=+b.dataset.v;drawTable()},tgroup(b){TB.g=+b.dataset.v;TB.r=S.tn.r=openRound(TB.groups[TB.g].rounds);drawTable()},
@@ -655,7 +710,7 @@ const ACT={
   pastnext(){const g=S.past[PT.k];g.r++;g.show=false;save();drawPast(PT);top0()},
   pastagain(){delete S.past[PT.k];drawPast(PT);save();top0()},
   unrelay(){S.relay='';save();dlg.close();go()},
-  async ltsave(){const c=$('#lm'),v=$('#ltk').value.trim();if(!v){S.ltk='';save();c.textContent='Clé retirée.';return}if(demo()){c.textContent='À faire depuis ta page GitHub : l’aperçu n’a pas accès à internet.';return}const old=S.ltk;S.ltk=v;c.textContent='Essai en cours…';try{await ltall('live',0);save();c.textContent='Clé acceptée.'}catch(e){S.ltk=old;save();c.textContent=e.message}},
+  async ltsave(){const c=$('#lm'),v=$('#ltk').value.trim();if(!v){S.ltk='';save();c.textContent='Clé retirée.';return}if(demo()){c.textContent='À faire depuis ta page GitHub : l’aperçu n’a pas accès à internet.';return}const old=S.ltk;S.ltk=v;c.textContent='Essai en cours…';try{await plan(1);await ltall('live',0);save();c.textContent='Clé acceptée.'}catch(e){S.ltk=old;save();c.textContent=e.message}},
   async copy(){const t=$('#bk');try{await navigator.clipboard.writeText(t.value);$('#bm').textContent='Copié.'}catch{t.select();$('#bm').textContent='Texte sélectionné : choisis Copier.'}},
   restore(){try{const o=JSON.parse($('#bk').value);if(!o||typeof o.picks!=='object'||typeof o.favs!=='object')throw 0;S=Object.assign(S,o);save();dlg.close();go()}catch{$('#bm').textContent='Ce texte n’est pas une sauvegarde valable.'}}
 };
