@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Balle de match</title>
-<meta name="claude:search" content="Application de tennis en français : pronostics, scores en direct du circuit principal, des Challengers et de l’ITF, passés et à venir, tableaux des Grands Chelems, ATP et WTA 1000, 500, 250, Challenger 125, Coupe Davis et Billie Jean King Cup. On touche un côté du court pour choisir un vainqueur, on compare deux joueurs, on suit son favori et on rejoue les Grands Chelems passés. Cartes en forme de courts bleus, ocre et verts.">
+<meta name="claude:search" content="Application de tennis en français : pronostics, scores en direct du circuit principal, des Challengers et de l’ITF, passés et à venir, tableaux des Grands Chelems, ATP et WTA 1000, 500, 250, Challenger 125, Coupe Davis et Billie Jean King Cup. Statistiques de match : aces, premières balles, balles de break. On touche un côté du court pour choisir un vainqueur, on compare deux joueurs, on suit son favori et on rejoue les Grands Chelems passés. Cartes en forme de courts bleus, ocre et verts.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Balle de match">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -247,6 +247,55 @@ const lt=async(status,ttl)=>(await ltall(status,ttl)).d.filter(m=>['challenger_1
 const words=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z]+/).filter(x=>x.length>2);
 const twin=(a,b)=>{const A=a.p.map(p=>words(p.name)),B=b.p.map(p=>words(p.name)),c=(x,y)=>x.some(v=>y.includes(v));return a.dbl===b.dbl&&(c(A[0],B[0])&&c(A[1],B[1])||c(A[0],B[1])&&c(A[1],B[0]))};
 
+/* ---------- SportScore : Challengers, ITF, coupes et statistiques, sans clé (lien vers le site obligatoire) ---------- */
+const SS='https://sportscore.com/api/v1/',SSQ='sport=tennis&src=balle-de-match';
+const ssby=()=>'<p class="dim">Challengers, ITF, équipes et statistiques : <a href="https://sportscore.com/" target="_blank" rel="noopener">Powered by SportScore</a></p>';
+function ssnorm(x){
+  const c=String(x.competition||''),slug=/\/match\/([^/]+)/.exec(x.url||'')?.[1];if(!slug||/^UTR|exhibition|junior|boys|girls/i.test(c))return null;
+  const itf=/^([MW]\d+)\s+/.exec(c),b=itf?'itf':/challenger|\b125/i.test(c)?'challenger':/united cup|davis|billie jean|bjk|laver|hopman|atp cup/i.test(c)?'cup':'main';
+  const g=b==='cup'?'':/^W\d|women|wta/i.test(c)?'women':'men',dbl=/doubles/i.test(c)||[x.home,x.away].some(n=>/\//.test(n));
+  const t=c.replace(/^[MW]\d+\s+|^(ATP|WTA)\s+(Challenger|125K?)?\s*/i,'').replace(/\s*\b(Men|Women)?\s*(Singles|Doubles)$/i,'').replace(/ Women$| Men$/,'')||c;
+  const st=x.status,tx=String(x.status_text||''),A=x.home_score==null?null:+x.home_score,B=x.away_score==null?null:+x.away_score;
+  const fin=['finished','cancelled','abandoned'].includes(st),out=!fin?null:st!=='finished'?'canceled':/walk/i.test(tx)?'walkover':/retir/i.test(tx)?'retired':'completed';
+  const ids=['home','away'].map(k=>'ss-'+(x[k+'_slug']||k)),w=out==='completed'&&A!==B?ids[A>B?0:1]:null;
+  return{id:'ss:'+slug+'@'+String(x.time).slice(0,10),ss:slug,tid:'ss:'+x.competition_slug,t,tn:t,b,g,ext:1,cat:/davis/i.test(c)?'Coupe Davis':/billie|bjk/i.test(c)?'BJK Cup':b==='cup'?'Équipes':b==='challenger'?'125':'?',
+    lab:itf?'ITF '+itf[1]:b==='challenger'?(g==='women'?'WTA 125':'Challenger'):b==='cup'?'Équipes':'',tier:'',surface:'hard',ns:true,start:x.time,tv:true,round:dbl?'Double':b==='cup'?'Rencontre':'',rid:0,dbl,stop:st==='interrupted',
+    p:['home','away'].map((k,i)=>{const n=String(x[k]||'À déterminer');return{id:ids[i],name:n.replace(/\s*\/\s*/,' / '),s:dbl?n.split('/').map(v=>last(v.trim())).join(' / '):brief(n),c:'',sets:(i?B:A)==null||st==='cancelled'?[]:[[i?B:A]]}}),
+    w,status:st==='live'||st==='interrupted'?'live':fin?'final':'scheduled',outcome:out,score:'',det:'',court:'',won:1};
+}
+const ssday0=async(d,ttl,q='')=>(await net(SS+'fixtures/?'+SSQ+'&limit=200&date='+d+q,ttl)).matches||[];
+// un jour local couvre deux jours UTC ; au-delà de 200 matchs, on redemande par état
+async function ssday(d,ttl=120){
+  const a=noon(d);a.setHours(0);const b=new Date(+plus(1,a)-1),U=[...new Set([a,b].map(x=>x.toISOString().slice(0,10)))],L=[];let full=false;
+  for(const u of U){let x=await ssday0(u,ttl);
+    if(x.length>=200){const P=await Promise.all(['live','upcoming','finished'].map(q=>ssday0(u,ttl,'&status='+q)));full=full||P.some(p=>p.length>=200);x=[...x,...P.flat()]}L.push(...x)}
+  const M={};for(const y of L){const m=ssnorm(y);if(m&&m.b!=='main'&&iso(new Date(m.start))===d)M[m.id]=m}
+  return{L:Object.values(M).filter(sexe).filter(m=>m.outcome!=='canceled'),full};
+}
+const ssone=(slug,ttl=45)=>net(SS+'match/?'+SSQ+'&slug='+encodeURIComponent(slug),ttl).then(d=>d.match||null);
+const near=(x,m)=>x&&Math.abs(new Date(x.time)-new Date(m.start))<36*36e5;
+// recopie les sets du détail, dans l'ordre des joueurs de l'appli
+function sssets(m,x){if(!x?.periods?.length)return;const f=ssflip(m,x);m.p.forEach((p,i)=>p.sets=x.periods.map(q=>[(i===1)!==f?q.away:q.home]));m.won=0}
+const ssflip=(m,x)=>{const c=(a,b)=>words(a).some(v=>words(b).includes(v)),n=(a,b)=>c(m.p[0].name,a)+c(m.p[1].name,b);return n(x.away,x.home)>n(x.home,x.away)};
+async function sslive(ttl){
+  const now=new Date(),D=[now.toISOString().slice(0,10)];if(now.getUTCHours()<6)D.push(new Date(now-864e5).toISOString().slice(0,10));
+  const R=(await Promise.all(D.map(d=>ssday0(d,ttl,'&status=live')))).flat().map(ssnorm).filter(m=>m&&m.b!=='main'&&sexe(m));
+  await Promise.allSettled(R.filter(m=>!m.dbl).slice(0,12).map(async m=>{const x=await ssone(m.ss,ttl);if(near(x,m))sssets(m,x)}));
+  return R;
+}
+const slugify=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+async function ssfind(m){ // le même match chez SportScore, cherché par joueur et par jour
+  if(m.ss)return m.ss;const d=new Date(m.start).toISOString().slice(0,10);
+  for(const p of m.p){const L=await ssday0(d,300,'&team='+slugify(p.name)).catch(()=>[]);const f=L.map(ssnorm).find(x=>x&&twin(x,m));if(f)return f.ss}
+  return null;
+}
+const STATS={'Aces':'Aces','Double faults':'Doubles fautes','1st serve %':'Premières balles','1st serve win %':'Points gagnés sur 1re balle','2nd serve win %':'Points gagnés sur 2e balle','Break chances':'Balles de break','Break pts won':'Breaks réussis','Return win %':'Points gagnés en retour','Winners':'Coups gagnants','Unforced errors':'Fautes directes','Total points':'Total de points'};
+async function ssstats(m){
+  const slug=await ssfind(m);if(!slug)return null;const x=await ssone(slug,m.status==='live'?40:3600);if(!near(x,m))return null;
+  const f=ssflip(m,x);if(m.ext&&m.ss)sssets(m,x);
+  return Object.keys(STATS).map(k=>(x.tennis_stats||[]).find(s=>s.label===k)).filter(Boolean).map(s=>{const[a,b]=f?[s.away,s.home]:[s.home,s.away],[u,v]=f?[s.away_pct,s.home_pct]:[s.home_pct,s.away_pct];return{n:STATS[s.label],a,b,u:+u||0,v:+v||0}});
+}
+
 /* ---------- Wikipédia : Challengers 125, Coupe Davis, Billie Jean King Cup ---------- */
 async function wiki(page){
   if(demo()){if(SNAP.wiki[page])return SNAP.wiki[page];throw Error('L’aperçu ne contient pas ce tableau. Il s’ouvrira sur ta page GitHub.')}
@@ -481,16 +530,18 @@ const dseg=()=>`<div class="seg" role="group" aria-label="Matchs">${[['live','En
 async function ended(ok){
   const t=iso(new Date());if(rday>t)rday=t;put(dseg()+wait);
   if(demo()){DIR={L:fakeLive().map(m=>({...m,status:'final',outcome:'completed',w:m.p[0].id,p:m.p.map((p,i)=>({...p,pt:null,sv:false,sets:i?[[4],[3]]:[[6],[6]]}))})),note:'',at:0,end:1};drawDirect();return}
-  let note='',main=[],R=load(rkey(rday));
+  let note='',main=[],R=load(rkey(rday)),K=null;
   try{main=(await EV.span(rday)).filter(m=>m.status==='final'&&(m.p[0].id||m.p[1].id)&&iso(new Date(m.start))===rday)}catch(e){note+=`<p class="ko">${esc(e.message)}</p>`}
   if(S.ltk){
     await plan().catch(()=>{});
     if(paid()&&(!R||rday===t&&Date.now()-R.t>6e5||R.t<+plus(1,noon(rday))&&rday<t))try{R=await ltres(rday);for(let i=0;R.more&&i<3;i++)R=await ltres(rday,1)}catch(e){note+=`<p class="ko">${esc(e.message)}</p>`}
   }
+  try{K=await ssday(rday,rday===t?120:3600)}catch{}
   if(!ok())return;settle(main);
   const x=(R?.d||[]).slice(),have=new Set(x.map(m=>m.id));
   for(const m of Object.values(load(SEEN)||{}))if(!have.has(m.id)&&sexe(m)&&iso(new Date(m.seen))===rday)x.push(m);
-  if(!S.ltk)note+='<div class="msg"><b>Résultats Challengers et ITF</b><p>Ils demandent une clé gratuite Live Tennis API, à coller dans Réglages.</p><button class="btn" data-act="settings">Ajouter ma clé</button></div>';
+  if(K){for(const m of K.L)if(m.status==='final'){const i=x.findIndex(e=>twin(e,m));if(i<0)x.push(m);else if(['seen','open'].includes(x[i].outcome))x[i]=m}note+=ssby()+(K.full?'<p class="dim">Journée très chargée : la liste peut être incomplète.</p>':'')}
+  else if(!S.ltk)note+='<div class="msg"><b>Résultats Challengers et ITF</b><p>SportScore ne répond pas pour le moment. Réessaie plus tard, ou ajoute une clé gratuite Live Tennis API dans Réglages.</p><button class="btn" data-act="settings">Ajouter ma clé</button></div>';
   else if(!paid()){const n=FREEH-hist(),stale=R&&R.t<+plus(1,noon(rday)).setHours(3),q=`<p class="dim">Il reste ${n} liste${n>1?'s':''} gratuite${n>1?'s':''} ce mois-ci.</p>`;
     note+=!R?`<div class="msg"><b>Résultats Challengers et ITF</b><p>Une demande charge les simples ${S.tour==='atp'?'hommes':'femmes'} de la journée, puis ils restent sur ton téléphone.${rday===t?' Le soir, la liste est plus complète.':''}</p><button class="btn" data-act="dres" ${n?'':'disabled'}>Charger les résultats</button>${q}<p id="rm" role="status" class="ko"></p></div>`
     :R.more||stale?`<div class="msg"><p>Challengers et ITF chargés à ${hour(R.t)}${rday===iso(new Date(R.t))?'':' le '+fdate(iso(new Date(R.t)))}.${R.more?' La liste n’est pas complète.':''}</p><div class="row">${R.more?`<button class="btn" data-act="dres" data-more="1" ${n?'':'disabled'}>Charger la suite</button>`:''}${stale?`<button class="btn ${R.more?'alt':''}" data-act="dres" ${n?'':'disabled'}>Mettre à jour</button>`:''}</div>${q}<p id="rm" role="status" class="ko"></p></div>`:''}
@@ -512,13 +563,14 @@ const SCREENS={
     put(dseg()+wait);await(demo()?0:plan().catch(()=>{}));
     if(demo()){DIR={L:fakeLive(),note:'',at:0};drawDirect();return}
     const fresh=dforce;dforce=false;let note='',at=0,x=[];
-    const[E,X]=await Promise.allSettled([EV.span(iso(new Date()),'',fresh?5:40),S.ltk?ltall('live',fresh?20:ltmem('live')?.d.length===0?600:paid()?60:120):null]);if(!ok())return;
+    const[E,X,K]=await Promise.allSettled([EV.span(iso(new Date()),'',fresh?5:40),S.ltk?ltall('live',fresh?20:ltmem('live')?.d.length===0?600:paid()?60:120):null,sslive(fresh?5:40)]);if(!ok())return;
     const main=E.status==='fulfilled'?E.value:[];if(E.status==='rejected')note+=`<p class="ko">${esc(E.reason.message)}</p>`;else stamp=hour(new Date());
     let c=X.value;
     if(X.status==='rejected'){note+=`<p class="ko">${esc(X.reason.message)}</p>`;c=ltmem('live');if(c&&Date.now()-c.t>12e5)c=null}
     if(c&&Date.now()-c.t>12e5){note+='<p class="ko">Quota gratuit du jour épuisé : Challengers et ITF reviennent demain.</p>';c=null}
     if(c){at=c.t;x=c.d.filter(m=>m.status==='live'&&sexe(m)&&!main.some(e=>twin(e,m)))}
-    if(!S.ltk)note+='<div class="msg"><b>Challengers, ITF et coupes</b><p>Leur direct demande une clé gratuite Live Tennis API, à coller dans Réglages. Sans elle, tu ne vois ici que le circuit principal.</p><button class="btn" data-act="settings">Ajouter ma clé</button></div>';
+    if(K.status==='fulfilled'){x.push(...K.value.filter(m=>![...main,...x].some(e=>twin(e,m))));note+=ssby()}
+    else if(!S.ltk)note+='<div class="msg"><b>Challengers, ITF et coupes</b><p>SportScore ne répond pas pour le moment. Tu ne vois ici que le circuit principal. Une clé gratuite Live Tennis API, dans Réglages, peut prendre le relais.</p><button class="btn" data-act="settings">Ajouter ma clé</button></div>';
     settle(main);DIR={L:[...main.filter(m=>m.status==='live').map(m=>({...m,b:m.cat==='125'?'challenger':'main'})),...x],note,at};drawDirect();
   },
   async pronos(ok){put(wait);const r=await DATA.days();if(!ok())return;MS=r;settle(MS);drawDays()},
@@ -529,16 +581,18 @@ const SCREENS={
     <div class="chips" role="group" aria-label="Filtrer">${[['tous','Tous'],['live','En direct'],['scheduled','À venir'],['final','Terminés']].map(([k,n])=>`<button aria-pressed="${filt===k}" data-act="filt" data-v="${k}">${n}</button>`).join('')}</div>`;
     put(head+wait);
     const main=(await EV.span(rday)).filter(m=>iso(new Date(m.start))===rday&&(m.p[0].id||m.p[1].id));let x=[],note='';
+    let K=null;if(!demo())try{K=await ssday(rday,rday===t?120:3600)}catch{}
     if(!demo()&&rday>=t){
       if(S.ltk)try{x=[...(rday===t?await lt('live',300):[]),...await lt('upcoming',1800)].filter(m=>m.status==='live'||(m.start&&iso(new Date(m.start))===rday))}catch(e){note=`<p class="ko">${esc(e.message)}</p>`}
-      else note='<div class="msg"><b>Challengers 125 hommes et coupes par équipes</b><p>Leur direct passe par une clé gratuite, à coller dans Réglages. Leurs tableaux sont déjà dans Tournois.</p><button class="btn alt" data-act="settings">Réglages</button></div>'}
+      else if(!K)note='<div class="msg"><b>Challengers et coupes par équipes</b><p>SportScore ne répond pas pour le moment. Leurs tableaux sont déjà dans Tournois.</p><button class="btn alt" data-act="settings">Réglages</button></div>'}
+    if(K){x.push(...K.L.filter(m=>m.b!=='itf'&&![...main,...x].some(e=>twin(e,m))));note+=ssby()}
     if(!ok())return;
     settle(main);LIVE=[...main,...x];stamp=hour(new Date());
-    const O={GC:0,'Coupe Davis':1,'BJK Cup':1,Finales:1,1000:2,500:3,250:4,125:5,'?':6},n=s=>LIVE.filter(m=>m.status===s&&!m.dbl).length;
+    const O={GC:0,'Coupe Davis':1,'BJK Cup':1,'Équipes':1,Finales:1,1000:2,500:3,250:4,125:5,'?':6},n=s=>LIVE.filter(m=>m.status===s&&!m.dbl).length;
     const G={};for(const m of LIVE)if(!m.dbl||m.ext&&O[m.cat]===1)if(filt==='tous'||m.status===filt)(G[m.tid]||=[]).push(m);
     const rank={live:0,scheduled:1,final:2};
     view.innerHTML=head+(demo()?'<p class="dim">Aperçu : vrais résultats de l’automne 2026, enregistrés. Le direct fonctionne depuis ta page GitHub.</p>':`<p class="dim">En direct : ${n('live')}. À venir : ${n('scheduled')}. Terminés : ${n('final')}. Actualisé à ${stamp}.</p>`)+
-    (Object.values(G).sort((a,b)=>O[a[0].cat]-O[b[0].cat]).map(L=>{const m=L[0];return`<section class="tg"><button class="th ${m.ns?'':m.surface}" ${m.ext?'disabled':`data-act="open" data-v="e:${esc(m.tid)}"`}><b>${esc(m.t)}</b><span>${esc(m.ext?m.cat==='125'?'Challenger 125':m.cat:catLabel(m.cat,S.tour))}${m.ext?'':', voir le tableau'}</span></button>${L.sort((a,b)=>rank[a.status]-rank[b.status]||(a.start<b.start?-1:1)).map(row).join('')}</section>`}).join('')||(LIVE.length?'<p class="msg">Aucun match dans ce filtre.</p>':calm()))+note+(demo()||rday>t?'':'<button class="btn alt" data-act="toend">Résultats Challengers et ITF</button>');
+    (Object.values(G).sort((a,b)=>O[a[0].cat]-O[b[0].cat]).map(L=>{const m=L[0];return`<section class="tg"><button class="th ${m.ns?'':m.surface}" ${m.ext?'disabled':`data-act="open" data-v="e:${esc(m.tid)}"`}><b>${esc(m.t)}</b><span>${esc(m.ext?m.lab||(m.cat==='125'?'Challenger 125':m.cat):catLabel(m.cat,S.tour))}${m.ext?'':', voir le tableau'}</span></button>${L.sort((a,b)=>rank[a.status]-rank[b.status]||(a.start<b.start?-1:1)).map(row).join('')}</section>`}).join('')||(LIVE.length?'<p class="msg">Aucun match dans ce filtre.</p>':calm()))+note+(demo()||rday>t?'':'<button class="btn alt" data-act="toend">Résultats Challengers et ITF</button>');
   },
   async tournois(ok){
     const t=S.tn;t.y||=new Date().getFullYear();t.c||='GC';
@@ -643,13 +697,21 @@ function detail(m){
   const c=m.wk?'':m.ns?'':SURF[m.surface];
   dlg.innerHTML=`<div class="row sp"><h2>${esc(m.t?ROUND(m.round):'Rencontre')}</h2><button class="link" data-act="close">Fermer</button></div>
   <div class="lvb" style="margin:10px 0">${plate(m,1)}</div>${m.wk?'':`<p>${when(m)}${m.court?', '+esc(m.court):''}</p><p class="dim">${esc(m.t)}${c?', '+c.toLowerCase():''}<br>${new Date(m.start).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${m.tv===false?'':' à '+hour(m.start)}</p>`}
-  ${!demo()&&!m.dbl&&!m.wk&&!m.ext&&m.p[0].id&&m.p[1].id?`<button class="btn" data-act="toduel" data-m="${esc(m.id)}">Voir le duel</button>`:''}${m.outcome==='seen'?`<p class="dim">Ce match a quitté le direct. C’est le dernier score lu par l’appli, pas forcément le score final.</p><button class="btn" data-act="ltfinal" data-m="${esc(m.id)}">Chercher le score final</button><p id="fm" role="status" class="ko"></p>`:''}`;dlg.showModal();
+  ${!demo()&&!m.dbl&&!m.wk&&!m.ext&&m.p[0].id&&m.p[1].id?`<button class="btn" data-act="toduel" data-m="${esc(m.id)}">Voir le duel</button>`:''}${m.outcome==='seen'?`<p class="dim">Ce match a quitté le direct. C’est le dernier score lu par l’appli, pas forcément le score final.</p><button class="btn" data-act="ltfinal" data-m="${esc(m.id)}">Chercher le score final</button><p id="fm" role="status" class="ko"></p>`:''}${!demo()&&!m.wk&&m.status!=='scheduled'?'<div id="ss" aria-live="polite"><p class="dim">Recherche des statistiques…</p></div>':''}`;
+  if(!dlg.open)dlg.showModal();if($('#ss'))fillss(m);
 }
+let ssopen=null;
+async function fillss(m){
+  ssopen=m;let L=null,ko=false;try{L=await ssstats(m)}catch{ko=true}
+  const e=$('#ss');if(!e||!dlg.open||ssopen!==m)return;const pl=$('#dlg .lvb');if(pl&&m.ss)pl.innerHTML=plate(m,1);
+  e.innerHTML=(L?.length?`<h3>Statistiques</h3>${L.map(s=>`<div class="vs"><span class="num">${esc(s.a)}</span><span>${esc(s.n)}</span><span class="num">${esc(s.b)}</span></div><div class="elo" aria-hidden="true" style="margin:0 0 8px"><i style="width:${s.u+s.v?Math.round(100*s.u/(s.u+s.v)):50}%"></i></div>`).join('')}`:`<p class="dim">${ko?'Statistiques indisponibles pour le moment.':'Pas de statistiques pour ce match.'}</p>`)+(L?ssby().replace('Challengers, ITF, équipes et statistiques','Statistiques'):'');
+}
+setInterval(()=>{if(dlg.open&&$('#ss')&&ssopen?.status==='live'&&!document.hidden)fillss(ssopen)},60000);
 function settings(){
   const bk={...S};delete bk.ltk;delete bk.lt;delete bk.plan;delete bk.hist;
   dlg.innerHTML=`<div class="row sp"><h2>Réglages</h2><button class="link" data-act="close">Fermer</button></div>
-  <p>${demo()?'Tu es dans l’aperçu, sans accès à internet. Sur ta page GitHub, résultats, direct et tableaux arrivent sans clé.':'Résultats, direct, classements et tableaux ATP et WTA arrivent sans clé, par ESPN.'}</p>
-  <h3>Direct des Challengers, de l’ITF et des coupes</h3><p class="dim">Facultatif. Crée une clé gratuite sur <a href="https://livetennisapi.com/subscribe/free" target="_blank" rel="noopener">livetennisapi.com</a> et colle-la ici. Elle reste sur ce téléphone.${S.lt.n?` Demandes aujourd’hui : ${ltUsed()} sur ${paid()?S.plan.max:100}.`:''} L’appli s’arrête à ${LTMAX()} par jour ; onglet Direct ouvert, elle relit les scores toutes les 2 minutes.</p>
+  <p>${demo()?'Tu es dans l’aperçu, sans accès à internet. Sur ta page GitHub, résultats, direct et tableaux arrivent sans clé.':'Résultats, direct, classements et tableaux ATP et WTA arrivent sans clé, par ESPN. Challengers, ITF et statistiques viennent de SportScore.'}</p>
+  <h3>Direct des Challengers, de l’ITF et des coupes</h3><p class="dim">Il arrive maintenant sans clé, par SportScore, avec les statistiques des matchs. Une clé Live Tennis API reste facultative : elle ajoute le score du jeu en cours et le serveur. Crée-la gratuitement sur <a href="https://livetennisapi.com/subscribe/free" target="_blank" rel="noopener">livetennisapi.com</a> et colle-la ici. Elle reste sur ce téléphone.${S.lt.n?` Demandes aujourd’hui : ${ltUsed()} sur ${paid()?S.plan.max:100}.`:''} L’appli s’arrête à ${LTMAX()} par jour ; onglet Direct ouvert, elle relit les scores toutes les 2 minutes.</p>
   <label for="ltk">Clé Live Tennis API</label><input id="ltk" type="password" autocomplete="off" value="${esc(S.ltk)}"><div class="row" style="margin-top:8px"><button class="btn" data-act="ltsave">Enregistrer</button></div><p id="lm" role="status"></p>
   <h3>Elo et face-à-face</h3><p class="dim">Facultatif. Le relais AcesAPI enrichit Duel et Mon joueur, et remplace l’avis du classement par l’Elo.${aces()&&credits!==null?' Crédits restants : '+esc(credits)+'.':''} Ne mets jamais ta clé AcesAPI ici : elle reste dans le relais.</p>
   <label for="relay">Adresse du relais</label><input id="relay" type="url" inputmode="url" placeholder="https://…workers.dev" value="${esc(S.relay)}"><div class="row" style="margin-top:8px"><button class="btn" data-act="connect">Connecter</button>${S.relay?'<button class="btn alt" data-act="unrelay">Retirer</button>':''}</div><p id="cm" role="status"></p>
